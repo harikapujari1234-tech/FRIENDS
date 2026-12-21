@@ -30,6 +30,7 @@ import confetti from "canvas-confetti";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/playfair-display";
 import "@fontsource/caveat/700.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./style.css";
 const themes = [
   "Sunset Love",
@@ -45,15 +46,16 @@ const themes = [
 ];
 const images = [
   "love",
-  "moon",
+  "twilight",
   "letter",
   "temple",
-  "love",
-  "temple",
-  "love",
+  "blossom",
+  "cinema",
+  "garden",
+  "rain",
+  "cosmos",
+  "cute",
   "moon",
-  "moon",
-  "letter",
 ];
 const art = (i) => "/" + images[i] + ".webp";
 const games = [
@@ -93,7 +95,7 @@ const endings = [
   "Can we start again?",
 ];
 const demo = {
-  theme: 0,
+  theme: 1,
   to: "Siri",
   from: "Arjun",
   date: "2024-08-14",
@@ -153,7 +155,7 @@ function go(hash) {
 function Brand() {
   return (
     <a className="brand" href="#home">
-      <Heart fill="currentColor" />
+      <img src="/heart.svg" alt="" />
       NeeKosam
     </a>
   );
@@ -175,18 +177,24 @@ function Header() {
       <button className="primary small" onClick={() => go("create")}>
         Create surprise <ArrowRight />
       </button>
-      <button className="hamb" aria-label="Menu" onClick={() => set(!menu)}>
+      <button
+        aria-expanded={menu}
+        className="hamb"
+        aria-label="Menu"
+        onClick={() => set(!menu)}
+      >
         <Menu />
       </button>
     </header>
   );
 }
-function Themes({ selected, pick }) {
+function Themes({ selected, pick, all }) {
   return (
     <div className="cards">
-      {themes.slice(0, pick ? 10 : 4).map((n, i) => (
+      {themes.slice(0, pick || all ? 10 : 4).map((n, i) => (
         <button
           key={n}
+          aria-pressed={pick ? selected === i : undefined}
           className={"theme t" + i + (selected === i ? " chosen" : "")}
           onClick={() => (pick ? pick(i) : go("create/" + i))}
         >
@@ -199,47 +207,89 @@ function Themes({ selected, pick }) {
     </div>
   );
 }
-function Home() {
+function Lights() {
   return (
-    <>
+    <div aria-hidden="true" className="lights">
+      {Array.from({ length: 32 }, (_, i) => (
+        <b
+          key={i}
+          style={{
+            left: ((i * 37) % 99) + "%",
+            top: ((i * 23) % 96) + "%",
+            animationDelay: -i * 0.87 + "s",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+function Home() {
+  const [all, expand] = state(false),
+    [playing, toggle] = state(false);
+  effect(() => {
+    if (!playing) return;
+    let i = 0;
+    const ring = () =>
+      tone([0, 7, 12, 16, 19, 16, 12, 7, 5, 9, 12, 16, 14, 12, 7, 4][i++ % 16]);
+    ring();
+    const t = setInterval(ring, 610);
+    return () => clearInterval(t);
+  }, [playing]);
+  return (
+    <div className="landing">
       <Header />
       <main className="hero">
+        <Lights />
         <div className="intro">
           <div className="tag">
-            <span />
-            నీ కోసం <Heart fill="currentColor" />
+            <span lang="te">నీ కోసం</span>
+            <b>✦</b> JUST FOR YOU
           </div>
           <h1>
-            Your love story,
+            A love letter,
             <br />
-            <em>their surprise.</em>
+            <em>brought to life.</em>
           </h1>
           <p>
-            Turn your photos, voice notes and little memories into a romantic
-            surprise they can open with a link or a heart-shaped QR code.
+            Weave photos, voice notes and memories into a letter. Send it with a
+            link or a heart-shaped QR code.
           </p>
           <div className="row">
             <button className="primary" onClick={() => go("create")}>
-              <Heart /> Create a surprise <ArrowRight />
+              <Heart />
+              Create a surprise <ArrowRight />
             </button>
             <button className="outline" onClick={() => go("demo")}>
-              <Play fill="currentColor" /> View demo
+              <Play fill="currentColor" />
+              View demo
             </button>
           </div>
           <small>
             <LockKeyhole /> Private link <i /> No sign-up needed
           </small>
         </div>
+        <button
+          className="sound"
+          aria-pressed={playing}
+          onClick={() => toggle(!playing)}
+        >
+          {playing ? <Music /> : <VolumeX />}
+          {playing ? "Sound on" : "Sound off"}
+        </button>
       </main>
       <section id="themes">
-        <div className="label">CHOOSE A THEME</div>
-        <h2>
-          Find your kind of <em>romance</em>
-        </h2>
-        <Themes />
-        <button className="outline" onClick={() => go("create/themes")}>
-          Explore all themes <ArrowRight />
-        </button>
+        <div className="collection">
+          <div>
+            <div className="label">THE THEME COLLECTION</div>
+            <h2>
+              Choose your <em>mood</em>
+            </h2>
+          </div>
+          <button aria-expanded={all} onClick={() => expand(!all)}>
+            {all ? "Show fewer" : "View all 10 themes"} <ArrowRight />
+          </button>
+        </div>
+        <Themes all={all} />
       </section>
       <section id="how">
         <div className="label">HOW IT WORKS</div>
@@ -273,7 +323,7 @@ function Home() {
       </section>
       <section id="faq">
         <h2>
-          Little <em>questions</em>
+          Before you <em>send</em>
         </h2>
         {[
           [
@@ -302,7 +352,7 @@ function Home() {
       <footer>
         <Brand /> Made with love · ప్రేమతో
       </footer>
-    </>
+    </div>
   );
 }
 function Field({ title, value, onChange, large = false, ...p }) {
@@ -529,7 +579,16 @@ function Creator({ initial }) {
   return (
     <>
       <Header />
-      <section className="panel">
+      <section className="panel studio">
+        <div className="studioArt">
+          <img src={art(s.theme)} alt="" />
+          <div>
+            <span>{s.occasion}</span>
+            <strong>
+              {s.from?.trim() || "You"} & {s.to?.trim() || "Your love"}
+            </strong>
+          </div>
+        </div>
         <div className="label">STEP {step + 1} OF 5</div>
         <h2>
           {
@@ -561,7 +620,7 @@ function Creator({ initial }) {
               </select>
             </label>
             <div className="versions">
-              <h3>Choose a ready-made message</h3>
+              <h3>Choose your words</h3>
               <p>Just add your names. We’ve written the rest for you.</p>
               <div
                 className="row center"
@@ -723,7 +782,6 @@ function Creator({ initial }) {
         )}
         {step === 4 && (
           <>
-            <img className="cover" src={art(s.theme)} alt="" />
             <h3>
               For {s.to}, from {s.from}
             </h3>
@@ -1377,7 +1435,13 @@ function Story({ s, close, id, answer }) {
     [
       "Hey " + s.to + "…",
       <>
-        <img className="envelope" src={art(2)} alt="A sealed love letter" />
+        <button
+          className="seal"
+          aria-label="Unseal letter"
+          onClick={() => move(1)}
+        >
+          <img className="envelope" src={art(2)} alt="A sealed love letter" />
+        </button>
         <p>
           {s.from} made something just for you.
           <br />
@@ -1465,7 +1529,11 @@ function Story({ s, close, id, answer }) {
     <main className={"story t" + s.theme}>
       <img className="backdrop" src={art(s.theme)} alt="" />
       <audio ref={track} loop src={valid(s.song)} />
-      <div className="paper">
+      <Lights />
+      <div className={"paper" + (!n ? " opening" : "")}>
+        <div className="ribbon" aria-hidden="true">
+          <div style={{ width: ((n + 1) / pages.length) * 100 + "%" }} />
+        </div>
         <div className="row split">
           {close ? (
             <button onClick={close}>
@@ -1485,6 +1553,13 @@ function Story({ s, close, id, answer }) {
           )}
         </div>
         <div key={n} className="chapter">
+          <div className="dedication">
+            {!n
+              ? s.occasion
+              : last
+                ? "With love"
+                : "Chapter " + String(n).padStart(2, "0")}
+          </div>
           <h2>{pages[n][0]}</h2>
           {pages[n][1]}
         </div>

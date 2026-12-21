@@ -42,6 +42,22 @@ try {
     await p.screenshot({ path: "/tmp/" + width + ".png" });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
+  await click("View all 10 themes");
+  const art = await p.locator("#themes img").evaluateAll(async (imgs) =>
+    Promise.all(
+      imgs.map(async (img) => {
+        await img.decode();
+        return img.src;
+      }),
+    ),
+  );
+  assert.equal(new Set(art).size, 10);
+  await click("Sound off");
+  await click("Sound on");
+  await click("View demo");
+  await p.getByLabel("Unseal letter").click();
+  await p.getByText("Hold my heart", { exact: true }).first().waitFor();
+  await click("Exit preview");
   await click("Create a surprise");
   await fill("Your name", "Arjun");
   await fill("Their name", "Siri");

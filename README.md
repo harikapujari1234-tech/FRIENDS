@@ -35,7 +35,7 @@ Create real gifts on the final HTTPS domain. Localhost links open on the scannin
 - Content is **not end-to-end encrypted**. The host can read it. Delete a surprise from its management page to remove the active record. Backups and downloaded copies may persist. Polaroid includes the first photo directly in the downloadable artwork.
 - Gifts support up to 12 resized photos and a 24 MiB serialized payload including audio/video encoding. Use short clips in browser-compatible formats. Recording and camera access require permission and HTTPS or localhost. Mirror and mist streams stay on device.
 - Designed for personal use. Before allowing open public uploads, add creator authentication, storage quotas, moderation and retention controls. Configure rate limiting for your reverse proxy topology. Default limits may be shared across visitors behind a proxy.
-- Ten theme choices use four illustrated backgrounds with palette variations. The movie is a browser slideshow. Music is synthesized or uploaded by you.
+- Each of the ten themes has its own illustration. The movie is a browser slideshow. Music is synthesized or uploaded by you.
 
 ## Verification
 
