@@ -102,19 +102,26 @@ const demo = {
   occasion: occasions[0],
   first:
     "That rainy evening, we shared one umbrella and missed two buses. I was hoping we’d miss a third.",
-  why: "The way you call my name.\nHow you save the last bite for me.\nNee navvu… adhi naaku chaala ishtam.",
-  future: "A little balcony, two cups of chai and all our Sunday mornings.",
+  why: "How you move the umbrella towards me and forget about your own shoulder.\nThe way you say ‘inka cheppu’ when I think I’ve talked too much.\nThat little laugh I hear just before you say goodbye.",
+  future:
+    "A little balcony, two cups of chai and a rainy Sunday. This time we’ll have nowhere else to be.",
   letter:
-    "Bangaram,\n\nKonni feelings oka WhatsApp message lo cheppalenu. Andhuke nee kosam ee chinna prapanchanni create chesanu.\n\nEven now, when something good happens, my first thought is that I get to tell you.",
-  end: "Nuvvante naaku chaala ishtam ♥",
+    "Do you remember asking me why I was smiling when we missed that bus? I said it was because of the rain.\n\nNijam cheppaalaa? Aa roju bus vachesthe nuvvu vellipothaav kadhaa. Anduke inkonchem sepu raakoodadani korukunnaa.\n\nI still feel that way. Even after a whole evening with you, when you turn to leave, there’s a part of me hoping you’ll turn back and say, ‘Inko aidhu nimishaalu?’",
+  end: "Five more minutes, Siri? ♥",
   photos: [
-    { url: art(0), text: "The evening the whole sky turned pink." },
-    { url: art(3), text: "Our first Sankranti together." },
+    {
+      url: art(0),
+      text: "You asked me to look at the sky. I was watching the pink light on your face.",
+    },
+    {
+      url: art(3),
+      text: "Our first Sankranti. All those lights, and I could still find you in the crowd by your laugh.",
+    },
   ],
   games: ["Heartbeat", "Butterflies", "Bouquet"],
   notes: [
-    "Look at the moon. I’ll be looking too.",
-    "I wish you could see yourself through my eyes.",
+    "Look up at the moon tonight. Imagine me saving you the seat beside me.",
+    "You can call and say nothing. I’ll tell you about my day until you feel like talking, or until you fall asleep.",
   ],
   sound: "Soft piano",
 };
@@ -251,8 +258,8 @@ function Home() {
             <em>brought to life.</em>
           </h1>
           <p>
-            Weave photos, voice notes and memories into a letter. Send it with a
-            link or a heart-shaped QR code.
+            Tell them what you almost said before you hung up. Add your voice, a
+            favourite photo and a letter they can open again and again.
           </p>
           <div className="row">
             <button className="primary" onClick={() => go("create")}>
@@ -620,8 +627,10 @@ function Creator({ initial }) {
               </select>
             </label>
             <div className="versions">
-              <h3>Choose your words</h3>
-              <p>Just add your names. We’ve written the rest for you.</p>
+              <h3>What’s on your heart?</h3>
+              <p>
+                Pick the one that sounds like you. You can change every word.
+              </p>
               <div
                 className="row center"
                 role="group"
@@ -1121,7 +1130,9 @@ function Mirror({ src }) {
       />
       {mode === "image" && <img className="cover" src={src} alt="Memory" />}
       {mode ? (
-        <p>My favourite smile. My favourite person.</p>
+        <p>
+          There you are. I wish you could see the way I smile when I see you.
+        </p>
       ) : (
         <>
           <button className="outline" onClick={open}>
@@ -1226,7 +1237,7 @@ function Game({ name, s, photos }) {
     return i === 1 ? (
       <>
         <img className="cover" src={src} />
-        <p>Naa gunde kottukune prathi saari… nuvvu gurthosthav.</p>
+        <p>Inni maatalu raasinaa, nuvvu edurugaa unte navvesthaanemo.</p>
       </>
     ) : (
       <>
@@ -1451,7 +1462,7 @@ function Story({ s, close, id, answer }) {
     ],
     s.games.includes("Heartbeat") && ["Hold my heart", game("Heartbeat")],
     (s.first || s.date) && [
-      "The day it began",
+      "A moment I keep coming back to",
       <>
         {s.date && <Clock date={s.date} />}
         {s.first}
@@ -1481,7 +1492,7 @@ function Story({ s, close, id, answer }) {
     ],
     s.why && ["Why I love you", s.why],
     ...s.games.filter((g) => g !== "Heartbeat").map((g) => [g, game(g)]),
-    s.future && ["Someday, with you", s.future],
+    s.future && ["A little dream of mine", s.future],
     s.notes.some(Boolean) && [
       "Open when…",
       s.notes.map(

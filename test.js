@@ -7,6 +7,11 @@ for (let t = 0; t < 10; t++)
       assert(
         m.notes.length === 6 && m.notes.every(Boolean) && m.end.length <= 100,
       );
+      assert(
+        m.captions.length === 12 &&
+          m.captions.every((c) => c.length > 0 && c.length <= 100),
+      );
+      assert(m.letter.length <= 3000 && m.letter.split("\n\n").length === 3);
       versions.add(m.letter);
     }
 assert.equal(versions.size, 300);
@@ -65,7 +70,7 @@ try {
   await click("Telugu touch");
   await click("Moonlight");
   assert.match(await p.locator(".sample").innerText(), /Puttina roju/);
-  assert.match(await p.locator(".sample").innerText(), /moonlight/);
+  assert.match(await p.locator(".sample").innerText(), /vennela/);
   await click("Review & share");
   await click("Preview surprise");
   await click("Exit preview");
