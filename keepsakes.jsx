@@ -176,7 +176,7 @@ export function Bouquet({ to, from }) {
 }
 
 // Wrap without splitting a Telugu grapheme or an emoji sequence.
-function wrap(ctx, text, width) {
+export function wrap(ctx, text, width) {
   const lines = [];
   const segmenter = Intl.Segmenter
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })

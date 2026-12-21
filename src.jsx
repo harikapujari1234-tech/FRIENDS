@@ -14,11 +14,7 @@ import {
   VolumeX,
   X,
   ChevronLeft,
-  Download,
-  Copy,
-  Trash2,
   Mic,
-  Share2,
   Menu,
   Camera,
   Palette,
@@ -27,7 +23,9 @@ import {
   RotateCcw,
   Headphones,
 } from "lucide-react";
-import QRCode from "qrcode";
+import { Delivery } from "./gifts.jsx";
+import { FilmStudio } from "./film.jsx";
+
 import confetti from "canvas-confetti";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/playfair-display";
@@ -35,6 +33,7 @@ import "@fontsource/caveat/700.css";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./style.css";
 import "./cinema.css";
+import "./atelier.css";
 import { Pulse, Seal, Bouquet, SaveLetter, Butterfly } from "./keepsakes.jsx";
 const themes = [
   "Sunset Love",
@@ -52,7 +51,7 @@ const images = [
   "love",
   "twilight",
   "letter",
-  "temple",
+  "terrace",
   "blossom",
   "cinema",
   "garden",
@@ -167,7 +166,7 @@ function Brand() {
     </a>
   );
 }
-function Header() {
+function Header({ start = () => go("create") }) {
   const [menu, set] = state(false);
   return (
     <header>
@@ -181,7 +180,7 @@ function Header() {
         <Mail />
         My surprises
       </a>
-      <button className="primary small" onClick={() => go("create")}>
+      <button className="primary small" onClick={start}>
         Create surprise <ArrowRight />
       </button>
       <button
@@ -230,7 +229,15 @@ function Lights() {
     </div>
   );
 }
+const covers = [3, 1, 7];
 function Home() {
+  const [cover, slide] = state(0);
+  const theme = covers[cover];
+  const start = () => go("create/" + theme);
+  const swipe = ref(null);
+  const change = (by) =>
+    slide((prev) => (prev + by + covers.length) % covers.length);
+
   const [all, expand] = state(false),
     [playing, toggle] = state(false);
   const track = ref();
@@ -249,26 +256,64 @@ function Home() {
   return (
     <div className="landing">
       <audio src="/five-minutes.mp3" ref={track} preload="none" loop />
-      <Header />
-      <main className="hero">
-        <Lights />
+      <Header start={start} />
+      <main
+        className={"hero hero" + theme}
+        onTouchStart={(e) => {
+          swipe.current = e.touches[0];
+        }}
+        onTouchEnd={(e) => {
+          let a = swipe.current,
+            b = e.changedTouches[0];
+          if (
+            a &&
+            Math.abs(b.clientX - a.clientX) > 65 &&
+            Math.abs(b.clientY - a.clientY) < 42
+          )
+            change(a.clientX > b.clientX ? 1 : -1);
+          swipe.current = null;
+        }}
+      >
+        <div className="wall" key={theme}>
+          <img src={art(theme)} fetchPriority="high" alt="" />
+          {theme === 7 ? (
+            <div className="drizzle" aria-hidden="true" />
+          ) : (
+            <Lights />
+          )}
+          {theme === 3 && (
+            <div className="petals" aria-hidden="true">
+              {Array.from({ length: 13 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    left: ((i * 23) % 97) + "%",
+                    animationDuration: 9 + (i % 6) + "s",
+                    animationDelay: -i * 2.7 + "s",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
         <div className="intro">
           <div className="tag">
             <span lang="te">నీ కోసం</span>
             <b>✦</b> JUST FOR YOU
           </div>
           <h1>
-            A love letter,
+            For the one
             <br />
-            <em>brought to life.</em>
+            <em>you call home.</em>
           </h1>
           <p>
-            Tell them what you almost said before you hung up. Add your voice, a
-            favourite photo and a letter they can open again and again.
+            Make a love letter they can step inside. Bring your photos, voice
+            and memories together, then send it with a link or a heart-shaped
+            QR.
           </p>
           <div className="row">
-            <button className="primary" onClick={() => go("create")}>
-              <Heart />
+            <button className="primary" onClick={start}>
+              <Mail />
               Create a surprise <ArrowRight />
             </button>
             <button className="outline" onClick={() => go("demo")}>
@@ -280,8 +325,40 @@ function Home() {
             <LockKeyhole /> Private link <i /> No sign-up needed
           </small>
         </div>
+        <div className="scenes" role="group" aria-label="Featured themes">
+          <button aria-label="Previous scene" onClick={() => change(-1)}>
+            <ChevronLeft />
+          </button>
+          <div aria-live="polite">
+            <span>0{cover + 1}</span>
+            <div className="lines">
+              {covers.map((t, i) => (
+                <button
+                  key={t}
+                  title={themes[t]}
+                  aria-label={"Show " + themes[t]}
+                  aria-pressed={cover === i}
+                  onClick={() => slide(i)}
+                />
+              ))}
+            </div>
+            {themes[theme]}
+          </div>
+          <button aria-label="Next scene" onClick={() => change(1)}>
+            <ChevronLeft />
+          </button>
+        </div>
         <button className="sound" aria-pressed={playing} onClick={listen}>
-          {playing ? <Music /> : <VolumeX />}
+          {playing ? (
+            <span className="waves" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : (
+            <VolumeX />
+          )}
           {playing ? "Sound on" : "Sound off"}
         </button>
       </main>
@@ -290,7 +367,7 @@ function Home() {
           <div>
             <div className="label">THE THEME COLLECTION</div>
             <h2>
-              Choose your <em>mood</em>
+              Set the <em>scene</em>
             </h2>
           </div>
           <button aria-expanded={all} onClick={() => expand(!all)}>
@@ -915,193 +992,11 @@ function Creator({ initial }) {
     </>
   );
 }
-function save(canvas, name) {
-  let a = document.createElement("a");
-  a.download = name + ".png";
-  a.href = canvas.toDataURL();
-  a.click();
-}
 function Share({ id, owner }) {
-  const designs = [
-    "Rose Heart",
-    "Moonlight",
-    "Golden Luxury",
-    "Minimal Heart",
-    "Polaroid",
-    "Telugu Prema",
-    "Love Letter",
-  ];
-  const colors = [
-    "#bf315a",
-    "#452e6b",
-    "#96621b",
-    "#222",
-    "#ad5267",
-    "#8e3223",
-    "#d56e92",
-  ];
-  const url = location.href.split("#")[0] + "#gift/" + id,
-    c = ref(),
-    [color, set] = state("#bf315a"),
-    [msg, say] = state(""),
-    [reply, load] = state({});
-  const call = async (op) => {
-    try {
-      let r = await api(id + "/" + op, { owner });
-      if (op === "delete") {
-        localStorage.removeItem("gift:" + id);
-        go("mine");
-      } else load(r);
-    } catch (e) {
-      say(e.message);
-    }
-  };
-  effect(() => {
-    call("inbox");
-  }, []);
-  effect(() => {
-    const ctx = c.current.getContext("2d"),
-      q = document.createElement("canvas");
-    const index = colors.indexOf(color);
-    ctx.fillStyle = [
-      "#fff4f4",
-      "#eceaff",
-      "#21192a",
-      "#fff",
-      "#fffaf4",
-      "#fff4ce",
-      "#ffeedc",
-    ][index];
-    ctx.fillRect(0, 0, 1200, 1200);
-    ctx.fillStyle = color;
-    ctx.fill(
-      new Path2D(
-        "M600 1060 C500 960 40 700 40 367 C40 75 384 10 600 192 C816 10 1160 75 1160 367 C1160 700 700 960 600 1060",
-      ),
-    );
-    ctx.textAlign = "center";
-    ctx.font = "68px Georgia";
-    ctx.fillStyle = index === 2 ? "#ffde98" : "#fff7ed";
-    for (let x of [205, 995])
-      for (let y of [290, 423, 556])
-        ctx.fillText(["❀", "✦", "✧", "♡", "♥", "✿", "✉"][index], x, y);
-    ctx.fillStyle = index === 2 ? "#ffde98" : color;
-    if (index === 4)
-      api(id + "/open", { owner })
-        .then(({ story }) => {
-          if (!story.photos.length) return;
-          const img = new Image();
-          img.onload = () => {
-            if (!c.current || c.current.dataset.style !== color) return;
-            ctx.fillStyle = "white";
-            ctx.fillRect(512, 794, 176, 163);
-            ctx.drawImage(img, 521, 803, 158, 132);
-          };
-          img.src = story.photos[0].url;
-        })
-        .catch(() => {});
-    QRCode.toCanvas(q, url, {
-      width: 550,
-      margin: 5,
-      errorCorrectionLevel: "H",
-      color: { dark: "#311623" },
-    }).then(() => ctx.drawImage(q, 325, 238));
-    ctx.textAlign = "center";
-    ctx.font = "italic 52px Georgia";
-    ctx.fillText("NeeKosam · Scan with love", 600, 1140);
-  }, [color]);
-  async function copy(value) {
-    try {
-      await navigator.clipboard.writeText(value);
-      say("Copied!");
-    } catch {
-      prompt("Copy this link", value);
-    }
-  }
   return (
     <>
       <Header />
-      <section className="panel">
-        <h2>
-          Ready with <em>love</em>
-        </h2>
-        <canvas
-          data-style={color}
-          className="qr"
-          width="1200"
-          height="1200"
-          ref={c}
-        />
-        <div className="row center">
-          {colors.map((col) => (
-            <button
-              key={col}
-              style={{
-                background: col,
-                color: "white",
-                padding: 0,
-                width: 30,
-                height: 30,
-              }}
-              aria-label={designs[colors.indexOf(col)]}
-              title={designs[colors.indexOf(col)]}
-              onClick={() => set(col)}
-            >
-              {color === col ? "✓" : ""}
-            </button>
-          ))}
-        </div>
-        <p>{designs[colors.indexOf(color)]}</p>
-        <input readOnly aria-label="Gift link" value={url} />
-        <div className="row center">
-          <button className="primary" onClick={() => copy(url)}>
-            <Copy />
-            Copy link
-          </button>
-          <button
-            className="outline"
-            onClick={() => save(c.current, "NeeKosam")}
-          >
-            <Download />
-            Save QR
-          </button>
-          {navigator.share && (
-            <button onClick={() => navigator.share({ url }).catch(() => {})}>
-              <Share2 />
-              Share
-            </button>
-          )}
-        </div>
-        <p role="status">{msg}</p>
-        {/localhost|127\.0\.0\.1/.test(url) && (
-          <p>
-            Local preview only. Create gifts on your deployed site for phone
-            access.
-          </p>
-        )}
-        <hr />
-        <h3>Their reply</h3>
-        {reply.note || "No reply yet."}
-        {valid(reply.voice) && <audio controls src={reply.voice} />}
-        <button onClick={() => call("inbox")}>Refresh</button>
-        <details>
-          <summary>Manage surprise</summary>Keep this page private. Save its
-          address to read replies or delete this gift on another device.
-          <br />
-          <button onClick={() => copy(location.href)}>
-            Copy management link
-          </button>
-          <button
-            onClick={() =>
-              confirm("Permanently delete the gift and reply?") &&
-              call("delete")
-            }
-          >
-            <Trash2 />
-            Delete
-          </button>
-        </details>
-      </section>
+      <Delivery id={id} owner={owner} api={api} go={go} valid={valid} />
     </>
   );
 }
@@ -1765,6 +1660,14 @@ function Story({ s, close, id, answer }) {
             )}
           </button>
           {last && (
+            <FilmStudio
+              s={s}
+              demo={sample}
+              art={base}
+              quiet={() => play(false)}
+            />
+          )}
+          {last && (
             <button className="glassBtn" onClick={() => move(n - 1)}>
               <Mail />
               Read again
@@ -1835,19 +1738,29 @@ function GiftPage({ id }) {
   return s ? (
     <Story s={s} id={id} answer={a} />
   ) : (
-    <section className="panel">
-      <Brand />
-      <h3>{q || err || "Opening…"}</h3>
-      {q && (
-        <>
-          <Field title="Secret answer" value={a} onChange={answer} />
-          {err}
-          <button className="primary" onClick={open}>
-            Unlock
-          </button>
-        </>
-      )}
-    </section>
+    <main className="secretPage">
+      <section className="unlock">
+        <Brand />
+        <div className="label">{q ? "A little secret" : "Just for you"}</div>
+        <h3>{q || err || "Opening…"}</h3>
+        {q && (
+          <>
+            <Field
+              title="Secret answer"
+              value={a}
+              onChange={answer}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") open();
+              }}
+            />
+            <p role="alert">{err}</p>
+            <button className="primary" onClick={open}>
+              Unlock
+            </button>
+          </>
+        )}
+      </section>
+    </main>
   );
 }
 function App() {

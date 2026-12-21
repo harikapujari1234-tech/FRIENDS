@@ -39,7 +39,13 @@ Create real gifts on the final HTTPS domain. Localhost links open on the scannin
 
 ## Reading a letter
 
-Select Rainy Evening for the illustrated Hyderabad setting. The creator can add a personal P.S. before sharing. Recipients can use the chapter counter to revisit memories, save the letter as a PNG and grow a downloadable bouquet. These downloads stay on the recipient’s device. Sound starts with the recipient’s interaction and can be turned off. The demo uses fictional names and memories.
+Select Telugu Prema for a terrace overlooking Charminar, or Rainy Evening for a monsoon story. The homepage scene carries through to Create a surprise. The creator can add a personal P.S. before sharing. Recipients can use the chapter counter to revisit memories, save the letter as a PNG and grow a downloadable bouquet. These downloads stay on the recipient’s device. Sound starts with the recipient’s interaction and can be turned off. The demo uses fictional names and memories.
+
+## Cards and films
+
+Choose one of seven invitations from the management page. Clear Include names to leave both names off the printed artwork. The Polaroid design still includes the first photo. Save QR creates a 1080 × 1920 PNG. On browsers supporting file sharing, Share card sends that image through the device share sheet.
+
+At the final chapter, choose Our little film. Keep the tab visible while it records four seconds per scene. The 720 × 1280 movie includes excerpts, up to three photos and optional NeeKosam piano music. It uses Canvas and Web Audio locally, with WebCodecs via Mediabunny when available and a real-time MediaRecorder fallback. Save film downloads MP4 or WebM depending on browser support. Offline copies of films and cards remain accessible after the gift is deleted.
 
 ## Verification
 

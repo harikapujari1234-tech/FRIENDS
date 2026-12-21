@@ -47,6 +47,10 @@ try {
     await p.screenshot({ path: "/tmp/" + width + ".png" });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
+  await p.getByLabel("Next scene").click();
+  assert.match(await p.locator(".scenes").innerText(), /Moonlight/);
+  await p.getByLabel("Previous scene").click();
+  assert.match(await p.locator(".scenes").innerText(), /Telugu Prema/);
   await click("View all 10 themes");
   const art = await p.locator("#themes img").evaluateAll(async (imgs) =>
     Promise.all(
@@ -85,6 +89,16 @@ try {
     .getByText(/Dear Siri/)
     .click();
   await verifyDownload("Save my letter", "NeeKosam-letter.png");
+  await p.getByLabel("Browse chapters").click();
+  await p
+    .locator("dialog")
+    .getByText(/One last thing/)
+    .click();
+  await click("Our little film");
+  await p.getByLabel("Include NeeKosam piano music").uncheck();
+  await click("Create film");
+  await p.locator(".maker canvas").waitFor();
+  await p.getByLabel("Close film").click();
   await click("Exit preview");
   await click("Create a surprise");
   await fill("Your name", "Arjun");
@@ -164,6 +178,8 @@ try {
     );
     assert.equal(decode(png.data, png.width, png.height)?.data, link);
   }
+  await p.getByLabel("Include names").uncheck();
+  await verifyDownload("Save QR", "NeeKosam.png");
   await p.goto(link);
   await fill("Secret answer", "Wrong");
   await click("Unlock");
