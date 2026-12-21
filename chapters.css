@@ -1,0 +1,483 @@
+#inside {
+  background: #fff9f1;
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1320px;
+  margin: auto;
+}
+.samples a {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  color: #fff6eb;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  padding: clamp(20px, 2.2vw, 40px);
+  background: #18122a;
+}
+.samples img,
+.samples a:before {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  object-position: 70% center;
+  z-index: -2;
+  transition: transform 0.65s ease;
+}
+.samples a:before {
+  content: "";
+  background: linear-gradient(#15092340, #10081c22 15%, #1a1126ec 63%, #160d21);
+  z-index: -1;
+}
+.samples a:hover img {
+  transform: scale(1.05);
+}
+.samples a > svg {
+  background: #1b0d2680;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffefd594;
+  padding: 11px;
+  backdrop-filter: blur(12px);
+  margin-bottom: clamp(65px, 7vw, 125px);
+}
+.samples h3 {
+  font-size: clamp(25px, 2vw, 34px);
+  font-weight: 480;
+  margin: 0 0 12px;
+}
+.samples span {
+  color: #f7e4dc;
+  font-size: 15px;
+  max-width: 310px;
+  margin-bottom: 22px;
+}
+.samples strong {
+  margin-top: auto;
+  color: #ffc6a6;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.momentEditor {
+  text-align: left;
+  margin: 20px auto 26px;
+  padding: 8px 24px 12px;
+  border-radius: 22px;
+  border: 1px solid #ebd8cd;
+  background: #fff8f1;
+}
+.momentEditor h3 {
+  margin-bottom: 8px;
+}
+.momentEditor p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #724654;
+}
+.momentLine {
+  position: relative;
+  border-top: 1px solid #eddad4;
+}
+.momentLine details {
+  border: none;
+  padding: 14px 0;
+}
+.momentLine summary {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 54px;
+}
+.momentLine summary::-webkit-details-marker {
+  display: none;
+}
+.momentLine summary:after {
+  content: "+";
+  margin-left: auto;
+}
+.momentLine details[open] summary:after {
+  content: "−";
+}
+.momentLine button {
+  position: absolute;
+  right: -4px;
+  top: 3px;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+}
+.momentLine button span {
+  display: block;
+  width: 37px;
+  background: #947383;
+  height: 22px;
+  border-radius: 15px;
+  padding: 3px;
+}
+.momentLine button span:before {
+  display: block;
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.momentLine button[aria-checked="true"] span {
+  background: #bf3151;
+}
+.momentLine button[aria-checked="true"] span:before {
+  transform: translateX(15px);
+}
+.momentLine label {
+  margin: 14px 0 0;
+}
+.momentLine textarea {
+  margin-bottom: 0;
+  resize: vertical;
+}
+.experience:is(.scene-meanings, .scene-dates, .scene-postcard):before {
+  background: linear-gradient(#130c24c7, #0d071e96, #110a22ed);
+}
+.heartWords > p,
+.ticketBox > p {
+  margin: -8px auto 24px;
+  color: #ffebe1;
+}
+.texts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.texts button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  color: #ffebdd;
+  background: #261735ba;
+  border: 1px solid #ffffff59;
+  backdrop-filter: blur(12px);
+  padding: 12px 20px;
+  border-radius: 24px 24px 24px 5px;
+}
+.texts button span:last-child {
+  font-size: 12px;
+  font-weight: 400;
+}
+.texts button[aria-pressed="true"] {
+  background: #ffccbd;
+  color: #4a1831;
+  box-shadow: 0 6px 28px #ffa3973d;
+}
+.unsaid {
+  margin: 24px auto 0;
+  max-width: 580px;
+  min-height: 178px;
+  display: grid;
+  place-items: center;
+  padding: 20px 26px;
+  background: linear-gradient(130deg, #331e4480, #1d142899);
+  border-radius: 8px 32px 32px 32px;
+  border: 1px solid #ffe8dd4a;
+  backdrop-filter: blur(20px);
+}
+.unsaid .waiting {
+  display: grid;
+  justify-items: center;
+  font-size: 15px;
+  gap: 12px;
+  color: #ffdcce;
+}
+.unsaid svg {
+  width: 28px;
+  height: 28px;
+  animation: glimmer 2s infinite alternate;
+}
+@keyframes glimmer {
+  to {
+    filter: drop-shadow(0 0 14px #ff936c);
+    transform: scale(1.15);
+  }
+}
+.unsaid blockquote {
+  font: italic 450 clamp(20px, 2vw, 26px)/1.5 var(--display);
+  margin: 0;
+  text-wrap: pretty;
+  white-space: pre-line;
+  animation: arrive 0.5s both;
+}
+.unsaid blockquote span {
+  color: #ffb7a9;
+}
+.turnCard {
+  padding: 0;
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  width: 495px;
+  color: #4e2534;
+  border-radius: 4px;
+  font-weight: 400;
+  perspective: 1200px;
+}
+.turnCard:hover {
+  filter: none;
+  transform: none;
+}
+.reverse,
+.picture {
+  display: block;
+  background: #fff7e6;
+  border: 1px solid #fff9e1;
+  position: relative;
+  padding: 14px;
+  box-shadow:
+    0 18px 42px #08051260,
+    inset 0 0 30px #a45d1d25;
+  transform: rotate(-2deg);
+  animation: turnOver 0.55s ease-out;
+}
+@keyframes turnOver {
+  from {
+    transform: rotateY(90deg) rotate(2deg);
+    opacity: 0.5;
+  }
+}
+.picture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.8;
+  object-fit: cover;
+  object-position: 74% 50%;
+}
+.turnCard strong {
+  display: block;
+  font:
+    700 clamp(25px, 3vw, 35px)/1.15 Caveat,
+    cursive;
+  color: #7d313e;
+}
+.picture strong {
+  margin: 12px 0 0;
+}
+.turnCard .postmark {
+  position: absolute;
+  right: 5%;
+  top: 7%;
+  transform: rotate(11deg);
+  border: 3px double currentColor;
+  font:
+    700 10px/1.3 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0.11em;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px;
+  color: #983341;
+  background: #ffeac8e6;
+}
+.postmark svg {
+  width: 17px;
+  height: 17px;
+}
+.reverse {
+  padding: 35px;
+  text-align: left;
+  transform: rotate(1deg);
+  font: italic 450 clamp(18px, 2vw, 22px)/1.55 var(--display);
+  white-space: pre-line;
+}
+.reverse strong:first-of-type {
+  margin: 0 84px 19px 0;
+  min-height: 43px;
+}
+.reverse strong:last-child {
+  margin-top: 15px;
+  text-align: right;
+}
+.postalActions {
+  margin-top: 30px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.ticketBox {
+  max-width: 525px;
+  margin: auto;
+}
+.dateStub {
+  text-align: left;
+  display: grid;
+  grid-template-columns: 24% 1fr 54px;
+  gap: 0;
+  background: #fff6e8;
+  padding: 0;
+  border-radius: 13px;
+  color: #402335;
+  width: 100%;
+  margin: 14px 0;
+  overflow: hidden;
+  box-shadow: 0 10px 20px #0d031729;
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 1.4;
+  mask:
+    radial-gradient(circle at calc(100% - 54px) 0, transparent 6px, #000 7px),
+    radial-gradient(circle at calc(100% - 54px) 100%, transparent 6px, #000 7px);
+  mask-composite: intersect;
+}
+.dateStub > span:first-of-type {
+  padding: 16px;
+}
+.dateStub b {
+  display: block;
+  color: #a0334b;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  margin-bottom: 6px;
+}
+.dateStub img {
+  aspect-ratio: auto;
+  contain: size;
+  min-height: 105px;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 77% 48%;
+}
+.dateStub .stubEdge {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #ad314e;
+  border-left: 2px dashed #a6334c49;
+}
+.dateStub[aria-pressed="true"] {
+  background: #ffdcce;
+}
+.dateStub[aria-pressed="true"] .stubEdge {
+  background: #b02d48;
+  color: white;
+}
+.ticketBox .ticketHint {
+  margin: 22px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #ffdcbd;
+}
+.pickedDate {
+  padding: 12px 18px;
+  background: #f9e6df;
+  border-radius: 14px;
+}
+.pickedDate strong {
+  display: block;
+  color: #a63749;
+}
+.pickedDate button {
+  display: block;
+  font-size: 14px;
+  padding: 6px 0;
+}
+@media (max-width: 840px) {
+  .samples {
+    grid-template-columns: 1fr;
+    max-width: 495px;
+  }
+  .samples a > svg {
+    margin-bottom: 38px;
+  }
+  .samples span {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 560px) {
+  #inside {
+    padding: 38px 5%;
+  }
+  .momentEditor {
+    padding: 4px 14px 8px;
+  }
+  .momentLine summary {
+    font-size: 14px;
+  }
+  .texts {
+    display: grid;
+    gap: 9px;
+  }
+  .texts button {
+    width: 100%;
+    padding: 11px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+  .unsaid {
+    min-height: 148px;
+    padding: 17px 18px;
+    margin-top: 18px;
+  }
+  .postalActions .glassBtn {
+    font-size: 13px;
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .reverse {
+    padding: 22px;
+  }
+  .turnCard {
+    max-width: 96%;
+  }
+  .picture {
+    padding: 10px;
+  }
+  .picture img {
+    aspect-ratio: 1.26;
+  }
+  .reverse strong:first-of-type {
+    margin-bottom: 22px;
+  }
+  .dateStub {
+    grid-template-columns: 22% 1fr 42px;
+    font-size: 14px;
+    mask: none;
+  }
+  .dateStub > span:first-of-type {
+    padding: 12px;
+  }
+  .ticketBox .ticketHint {
+    font-size: 13px;
+  }
+  .dateStub img {
+    min-height: 95px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picture,
+  .reverse,
+  .unsaid svg,
+  .unsaid blockquote {
+    animation: none;
+  }
+  .samples img {
+    transition: none;
+  }
+}

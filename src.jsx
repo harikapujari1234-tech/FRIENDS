@@ -34,6 +34,15 @@ import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./style.css";
 import "./cinema.css";
 import "./atelier.css";
+import "./chapters.css";
+import { moments } from "./moments.js";
+import {
+  Meanings,
+  Someday,
+  Dates,
+  Sampler,
+  MomentEditor,
+} from "./chapters.jsx";
 import { Pulse, Seal, Bouquet, SaveLetter, Butterfly } from "./keepsakes.jsx";
 const themes = [
   "Sunset Love",
@@ -99,6 +108,18 @@ const endings = [
 ];
 const demo = {
   theme: 7,
+  meanings: [
+    "I passed our little tiffin place today. Without thinking, I ordered two plates. I sat there smiling at the extra dosa.",
+    "That night I watched the bus turn the corner. Then I walked all the way home in the rain, holding a perfectly good umbrella.",
+    "Nuvvu ‘sare, untaanu’ annappudu, inko aidhu nimishaalu nee gonthu vinaalani naaku. Anduke prathi saari ‘inka cheppu’ antaanu.",
+  ],
+  postcard:
+    "The rain woke us up early. You made chai and I took our cups out to the balcony. A bus went by, and we both started laughing. All those years ago, I wished for five more minutes. Look at us now. We have the whole Sunday.",
+  dates: [
+    "Meet me at our old bus stop. This time, let’s miss three.",
+    "Call me when it rains. We’ll make chai in two kitchens and sit by the windows.",
+    "Let’s take the last bus to the end of the line, just to sit together a little longer.",
+  ],
   to: "Siri",
   from: "Arjun",
   date: "2024-08-14",
@@ -392,6 +413,7 @@ function Home() {
           <Play fill="currentColor" /> Open Arjun’s letter
         </button>
       </section>
+      <Sampler />
       <section id="how">
         <div className="label">HOW IT WORKS</div>
         <h2>
@@ -554,6 +576,8 @@ function Creator({ initial }) {
       theme: Number.isInteger(+initial) && themes[+initial] ? +initial : 0,
     }),
     [style, choose] = state(0),
+    [overrides, amend] = state({}),
+    [omitted, omit] = state([]),
     [step, next] = state(0),
     [preview, show] = state(false),
     [secret, remember] = state(""),
@@ -569,7 +593,34 @@ function Creator({ initial }) {
     ),
     notes: defaults.notes.map((note, i) => draft.notes[i] ?? note),
   };
+  const values = moments(draft.theme, occasion, style);
+  for (const key of Object.keys(values)) {
+    if (!values[key]) continue;
+    values[key] = Array.isArray(values[key])
+      ? values[key].map((v, i) => overrides[key]?.[i] ?? v)
+      : (overrides[key] ?? values[key]);
+    if (!omitted.includes(key) && [values[key]].flat().some((v) => v.trim()))
+      s[key] = values[key];
+  }
+  const editor = (
+    <MomentEditor
+      values={values}
+      omitted={omitted}
+      toggle={(key) =>
+        omit((old) =>
+          old.includes(key) ? old.filter((k) => k !== key) : [...old, key],
+        )
+      }
+      change={(key, index, text) =>
+        amend((old) => ({
+          ...old,
+          [key]: key === "postcard" ? text : { ...old[key], [index]: text },
+        }))
+      }
+    />
+  );
   const edited =
+    Object.keys(overrides).length > 0 ||
     ["first", "why", "future", "letter", "end"].some((k) => k in draft) ||
     draft.notes.length > 0;
   function restore() {
@@ -580,6 +631,7 @@ function Creator({ initial }) {
     )
       return;
     const { first, why, future, letter, end, ...rest } = draft;
+    amend({});
     set({ ...rest, notes: [] });
   }
   const update = (key, value) => set((old) => ({ ...old, [key]: value }));
@@ -901,6 +953,8 @@ function Creator({ initial }) {
         )}
         {step === 3 && (
           <>
+            {editor}
+            <h3>Play together</h3>
             <p>Choose moments to include. Tap again to remove.</p>
             <div className="row">
               {games.map((k) => (
@@ -935,6 +989,7 @@ function Creator({ initial }) {
             >
               Change version
             </button>
+            {editor}
             <button
               className="outline"
               onClick={() => {
@@ -1295,26 +1350,37 @@ function Game({ name, s, photos }) {
     </>
   );
 }
-function Reply({ id, answer }) {
-  const [note, set] = state(""),
-    [voice, record] = state(""),
-    [done, say] = state("");
+function Reply({ id, answer, date, clearDate, response }) {
+  const { note, set, voice, record, done, say } = response;
+  const [sending, wait] = state(false);
+  const [expanded, expand] = state(!!date || !!note || !!voice);
+  const prefix = date ? "My pick ♥ " + date + "\n\n" : "";
+  const full = (prefix + note).trim();
   async function send() {
     try {
+      wait(true);
       let r = await api(id + "/reply", {
         answer,
-        reply: { note: note || "A voice note", voice },
+        reply: { note: full || "A voice note", voice },
       });
       say(r.saved ? "Sent with love ♥" : "A reply was already sent.");
     } catch (e) {
       alert(e.message);
+    } finally {
+      wait(false);
     }
   }
   return done ? (
     <p>{done}</p>
   ) : (
-    <details>
+    <details open={expanded} onToggle={(e) => expand(e.currentTarget.open)}>
       <summary>Send something back</summary>
+      {date && (
+        <div className="pickedDate">
+          <strong>My pick ♥</strong> {date}
+          <button onClick={clearDate}>Remove pick</button>
+        </div>
+      )}
       <button
         onClick={() =>
           set((v) => (v.trim() ? v + " 🫂" : "Sending you the biggest hug 🫂"))
@@ -1326,15 +1392,23 @@ function Reply({ id, answer }) {
       <Record value={voice} set={record} />
       <button
         className="primary"
-        disabled={!note.trim() && !voice}
+        disabled={sending || full.length > 3000 || (!full && !voice)}
         onClick={send}
       >
-        Send one reply
+        {full.length > 3000
+          ? "Shorten by " + (full.length - 3000) + " characters"
+          : sending
+            ? "Sending…"
+            : "Send one reply"}
       </button>
     </details>
   );
 }
-function Story({ s, close, id, answer }) {
+function Story({ s, close, id, answer, startAt }) {
+  const [choice, choose] = state(null),
+    [note, setNote] = state(""),
+    [voice, record] = state(""),
+    [done, say] = state("");
   const [n, jump] = state(0),
     [music, mute] = state(false),
     [reveal, set] = state(false),
@@ -1452,6 +1526,11 @@ function Story({ s, close, id, answer }) {
         <audio controls src={s.voice} onPlay={() => play(false)} />
       </>,
     ],
+    s.meanings?.some((m) => m.trim()) && [
+      "meanings",
+      "What I really mean",
+      <Meanings s={s} />,
+    ],
     s.why && [
       "reasons",
       fresh ? "What I appreciate about you" : "Why I love you",
@@ -1478,6 +1557,11 @@ function Story({ s, close, id, answer }) {
       "future",
       sample ? "One rainy Sunday" : "A little dream of mine",
       <p className="quote">{s.future}</p>,
+    ],
+    s.postcard?.trim() && [
+      "postcard",
+      "A postcard from someday",
+      <Someday s={s} art={sample ? "/rain-story1.webp" : base} />,
     ],
     s.notes.some(Boolean) && [
       "notes",
@@ -1507,6 +1591,18 @@ function Story({ s, close, id, answer }) {
         <SaveLetter s={s} art={base} />
       </>,
     ],
+    s.dates?.some((d) => d.trim()) && [
+      "dates",
+      "A little more time",
+      <Dates
+        s={s}
+        choice={choice}
+        choose={choose}
+        art={base}
+        preview={!id}
+        sent={done}
+      />,
+    ],
     [
       "finale",
       s.end || endings[occasions.indexOf(s.occasion)],
@@ -1514,7 +1610,15 @@ function Story({ s, close, id, answer }) {
         <p className="fromScript">
           {s.from} <Heart fill="currentColor" /> {s.to}
         </p>
-        {id && <Reply id={id} answer={answer} />}
+        {id && (
+          <Reply
+            id={id}
+            answer={answer}
+            date={s.dates?.[choice]}
+            clearDate={() => choose(null)}
+            response={{ note, set: setNote, voice, record, done, say }}
+          />
+        )}
         {sample && (
           <button className="primary" onClick={() => go("create/7")}>
             Create your own <ArrowRight />
@@ -1523,6 +1627,12 @@ function Story({ s, close, id, answer }) {
       </>,
     ],
   ].filter(Boolean);
+  effect(() => {
+    if (sample && startAt) {
+      const target = pages.findIndex(([key]) => key === startAt);
+      if (target > 0) jump(target);
+    }
+  }, [startAt]);
   const [scene, title, content] = pages[n],
     last = n === pages.length - 1;
   const scenery =
@@ -1668,7 +1778,12 @@ function Story({ s, close, id, answer }) {
             />
           )}
           {last && (
-            <button className="glassBtn" onClick={() => move(n - 1)}>
+            <button
+              className="glassBtn"
+              onClick={() =>
+                move(pages.findIndex(([name]) => name === "letter"))
+              }
+            >
               <Mail />
               Read again
             </button>
@@ -1785,7 +1900,7 @@ function App() {
       ) : route === "gift" ? (
         <GiftPage id={id} />
       ) : route === "demo" ? (
-        <Story s={demo} close={() => go("home")} />
+        <Story s={demo} startAt={id} close={() => go(id ? "inside" : "home")} />
       ) : (
         <Home />
       )}

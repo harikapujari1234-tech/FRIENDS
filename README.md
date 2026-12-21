@@ -41,6 +41,14 @@ Create real gifts on the final HTTPS domain. Localhost links open on the scannin
 
 Select Telugu Prema for a terrace overlooking Charminar, or Rainy Evening for a monsoon story. The homepage scene carries through to Create a surprise. The creator can add a personal P.S. before sharing. Recipients can use the chapter counter to revisit memories, save the letter as a PNG and grow a downloadable bouquet. These downloads stay on the recipient’s device. Sound starts with the recipient’s interaction and can be turned off. The demo uses fictional names and memories.
 
+## Personal touches
+
+The creator can open these chapters under Little surprises or on the final review screen. Edit the prefilled text, clear a single idea, or switch off a chapter to omit it from the shared story. Older links still work without the optional chapters.
+
+- **What I really mean** reveals a personal thought behind each familiar Telugu message. Try `#demo/meanings`.
+- **A postcard from someday** flips over to show a note from an imagined future. Save postcard downloads the illustration, note and names in one image. Try `#demo/postcard`.
+- **A little more time** offers three date ideas, including a long-distance option. Choosing one adds it to the draft on the final page. The recipient can remove it before sending their one reply. This chapter is omitted for A fresh start. Try `#demo/dates`.
+
 ## Cards and films
 
 Choose one of seven invitations from the management page. Clear Include names to leave both names off the printed artwork. The Polaroid design still includes the first photo. Save QR creates a 1080 × 1920 PNG. On browsers supporting file sharing, Share card sends that image through the device share sheet.

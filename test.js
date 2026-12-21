@@ -1,9 +1,22 @@
+import { moments } from "./moments.js";
 import { message } from "./messages.js";
 const versions = new Set();
 for (let t = 0; t < 10; t++)
   for (let o = 0; o < 6; o++)
     for (let v = 0; v < 5; v++) {
       const m = message(t, o, v);
+      const pieces = moments(t, o, v);
+      assert(pieces.postcard.length > 0 && pieces.postcard.length <= 400);
+      assert(
+        pieces.meanings.length === 3 &&
+          pieces.meanings.every((x) => x.length > 0 && x.length <= 200),
+      );
+      if (o === 5) assert.equal(pieces.dates, undefined);
+      else
+        assert(
+          pieces.dates.length === 3 &&
+            pieces.dates.every((x) => x.length > 0 && x.length <= 200),
+        );
       assert(
         m.notes.length === 6 && m.notes.every(Boolean) && m.end.length <= 100,
       );
@@ -83,6 +96,22 @@ try {
     assert.equal(await d.failure(), null);
   };
   await verifyDownload("Save bouquet", "Flowers.png");
+  async function chapter(title) {
+    await p.getByLabel("Browse chapters").click();
+    await p.locator(".chapterList").getByText(title).click();
+  }
+  await chapter("What I really mean");
+  for (const label of ["Thinnava?", "Intiki cheraka cheppu", "Inka cheppu…"]) {
+    await click(label);
+    await p.locator(".unsaid blockquote").waitFor();
+  }
+  await chapter("A postcard from someday");
+  await click("Turn it over");
+  await p
+    .getByText(/whole Sunday/)
+    .first()
+    .waitFor();
+  await verifyDownload("Save postcard", "Someday.png");
   await p.getByLabel("Browse chapters").click();
   await p
     .locator("dialog")
@@ -110,6 +139,12 @@ try {
   assert.match(await p.locator(".sample").innerText(), /Puttina roju/);
   assert.match(await p.locator(".sample").innerText(), /vennela/);
   await click("Review & share");
+  await p.getByRole("switch", { name: "Include A little more time" }).click();
+  await p.locator(".momentLine summary").nth(1).click();
+  await p.getByLabel("Your note from the future").fill("");
+  await p
+    .getByLabel("Your note from the future")
+    .fill("I saved the last mango for you.");
   await click("Preview surprise");
   await click("Exit preview");
   await click("Create link & QR");
@@ -122,6 +157,9 @@ try {
   assert.match(story.letter, /Puttina roju/);
   assert(story.letter.endsWith("P.S. Our last bus"));
   assert.equal(story.notes.length, 6);
+  assert.equal(story.dates, undefined);
+  assert.equal(story.postcard, "I saved the last mango for you.");
+  assert.deepEqual(story.meanings, moments(1, 2, 2).meanings);
   await click("Manage surprise");
   await click("Delete");
   await click("Create your first surprise");
@@ -153,6 +191,8 @@ try {
     "Little movie",
   ])
     await click(g);
+  await p.locator(".momentLine summary").nth(2).click();
+  await fill("Date idea 1", "Tea with you at 5");
   await fill("A question", "Where?");
   await fill("Answer ·", "Hyd");
   await click("Continue");
@@ -187,11 +227,30 @@ try {
   await fill("Secret answer", "hyd");
   await click("Unlock");
   await click("Open my surprise");
-  for (let i = 0; i < 16; i++) await click("Next");
-  await click("Send something back");
+  await chapter("A little more time");
+  await p.locator(".dateStub").first().click();
+  await click("Next");
+  assert.match(await p.locator(".pickedDate").innerText(), /Tea with you at 5/);
+  const checkReply = () =>
+    p.request
+      .post(link.split("#")[0] + "api/" + link.split("/").pop() + "/inbox", {
+        data: { owner: management.split("/").pop() },
+      })
+      .then((r) => r.json());
+  assert.deepEqual(await checkReply(), {});
+  await click("Remove pick");
+  await click("Read again");
+  await p.locator(".scene-letter").waitFor();
+  await click("Next");
+  await p.locator(".dateStub").first().click();
+  await click("Next");
   await click("Add a hug");
   await click("Send one reply");
   await click("Sent with love ♥");
+  assert.match(
+    (await checkReply()).note,
+    /Tea with you at 5[\s\S]+biggest hug/,
+  );
   await p.goto(management);
   await p
     .getByText(/biggest hug/)
