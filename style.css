@@ -710,3 +710,36 @@ hr {
 .story.t9 img:not(.backdrop) {
   filter: none;
 }
+.versions {
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+  margin-bottom: 28px;
+}
+.versions p {
+  font-size: 15px;
+  color: #76525a;
+}
+.versions button[aria-pressed] {
+  font-size: 14px;
+  padding: 10px 15px;
+}
+.sample {
+  margin: 18px auto;
+  padding: 20px;
+  text-align: left;
+  background: #fff1ec;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.sample p {
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.sample strong {
+  color: var(--rose);
+  font-size: 14px;
+}
+.sample em {
+  font-family: Georgia, serif;
+  font-size: 18px;
+}

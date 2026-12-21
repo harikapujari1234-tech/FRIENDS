@@ -1,3 +1,4 @@
+import { message, styles } from "./messages.js";
 import React, {
   useState as state,
   useEffect as effect,
@@ -336,7 +337,7 @@ async function photo(f) {
   c.width = img.width * s;
   c.height = img.height * s;
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return { url: c.toDataURL("image/jpeg", 0.82), text: "" };
+  return { url: c.toDataURL("image/jpeg", 0.82) };
 }
 function Record({ value, set }) {
   const rec = ref(),
@@ -397,10 +398,38 @@ function Creator({ initial }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
-  const [s, set] = state({ ...blank, theme: +initial || 0 }),
+  const [draft, set] = state({
+      ...blank,
+      theme: Number.isInteger(+initial) && themes[+initial] ? +initial : 0,
+    }),
+    [style, choose] = state(0),
     [step, next] = state(0),
     [preview, show] = state(false),
     [busy, wait] = state(false);
+  const occasion = occasions.indexOf(draft.occasion);
+  const { captions, ...defaults } = message(draft.theme, occasion, style);
+  const s = {
+    ...defaults,
+    ...draft,
+    photos: React.useMemo(
+      () => draft.photos.map((p, i) => ({ ...p, text: p.text ?? captions[i] })),
+      [draft.photos, style, draft.theme, occasion],
+    ),
+    notes: defaults.notes.map((note, i) => draft.notes[i] ?? note),
+  };
+  const edited =
+    ["first", "why", "future", "letter", "end"].some((k) => k in draft) ||
+    draft.notes.length > 0;
+  function restore() {
+    if (
+      !confirm(
+        "Replace your edited messages and notes with the selected version?",
+      )
+    )
+      return;
+    const { first, why, future, letter, end, ...rest } = draft;
+    set({ ...rest, notes: [] });
+  }
   const update = (key, value) => set((old) => ({ ...old, [key]: value }));
   const field = (key, title, large = false, p = {}) => (
     <Field
@@ -419,7 +448,13 @@ function Creator({ initial }) {
     );
   const { answer, question, ...story } = s;
   if (s.sound !== "My audio") delete story.song;
-  const size = new Blob([JSON.stringify(story)]).size / 1048576;
+  const { photos, voice, video, song, ...textFields } = story;
+  const mediaSize = React.useMemo(
+    () => new Blob([JSON.stringify({ photos, voice, video, song })]).size,
+    [photos, voice, video, song],
+  );
+  const size =
+    (mediaSize + new Blob([JSON.stringify(textFields)]).size) / 1048576;
   async function files(e, k) {
     let list = [...e.target.files];
     e.target.value = "";
@@ -429,7 +464,7 @@ function Creator({ initial }) {
       if (k === "photos") {
         if (s.photos.length + list.length > 12)
           throw Error("Choose up to 12 photos.");
-        const a = [...s.photos];
+        const a = [...draft.photos];
         for (const f of list) a.push(await photo(f));
         update(k, a);
       } else {
@@ -460,12 +495,12 @@ function Creator({ initial }) {
       </label>
     );
   }
-  async function advance() {
+  async function advance(quick = false) {
     if (!s.to?.trim() || !s.from?.trim()) return alert("Add both names.");
-    if (step === 2 && !s.letter?.trim())
+    if ((quick || step === 2 || step === 4) && !s.letter?.trim())
       return alert("Write your letter first.");
     if (step < 4) {
-      next(step + 1);
+      next(quick ? 4 : step + 1);
       scrollTo(0, 0);
       return;
     }
@@ -525,8 +560,53 @@ function Creator({ initial }) {
                 ))}
               </select>
             </label>
+            <div className="versions">
+              <h3>Choose a ready-made message</h3>
+              <p>Just add your names. We’ve written the rest for you.</p>
+              <div
+                className="row center"
+                role="group"
+                aria-label="Writing style"
+              >
+                {styles.map((name, i) => (
+                  <button
+                    key={name}
+                    aria-pressed={style === i}
+                    className={style === i ? "primary" : "outline"}
+                    onClick={() => choose(i)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="sample" aria-live="polite">
+                <strong>
+                  {themes[s.theme]} · {s.occasion}
+                </strong>
+                <p>{s.letter}</p>
+                <em>{s.end}</em>
+              </div>
+              {edited && (
+                <p>
+                  Your edits are kept.{" "}
+                  <button onClick={restore}>Restore suggested text</button>
+                </p>
+              )}
+              <button className="primary" onClick={() => advance(true)}>
+                Review & share <ArrowRight />
+              </button>
+              <p>Or choose a theme below and continue to customize.</p>
+            </div>
             <h3>Choose your theme</h3>
-            <Themes selected={s.theme} pick={(i) => update("theme", i)} />
+            <Themes
+              selected={s.theme}
+              pick={(i) => {
+                update("theme", i);
+                document
+                  .querySelector(".versions")
+                  ?.scrollIntoView({ block: "start" });
+              }}
+            />
           </>
         )}
         {step === 1 && (
@@ -549,7 +629,9 @@ function Creator({ initial }) {
                     onChange={(text) =>
                       update(
                         "photos",
-                        s.photos.map((q, j) => (i === j ? { ...q, text } : q)),
+                        draft.photos.map((q, j) =>
+                          i === j ? { ...q, text } : q,
+                        ),
                       )
                     }
                   />
@@ -557,7 +639,7 @@ function Creator({ initial }) {
                     onClick={() =>
                       update(
                         "photos",
-                        s.photos.filter((_, j) => j !== i),
+                        draft.photos.filter((_, j) => j !== i),
                       )
                     }
                   >
@@ -610,7 +692,7 @@ function Creator({ initial }) {
                   title={"Open when " + a}
                   value={s.notes[i]}
                   onChange={(v) => {
-                    let n = [...s.notes];
+                    let n = [...draft.notes];
                     n[i] = v;
                     update("notes", n);
                   }}
@@ -649,6 +731,14 @@ function Creator({ initial }) {
               {s.occasion} · {themes[s.theme]} · {s.photos.length} photos
             </p>
             <button
+              onClick={() => {
+                next(0);
+                scrollTo(0, 0);
+              }}
+            >
+              Change version
+            </button>
+            <button
               className="outline"
               onClick={() => {
                 show(true);
@@ -683,7 +773,7 @@ function Creator({ initial }) {
               size > 24 ||
               (step === 1 && s.sound === "My audio" && !s.song)
             }
-            onClick={advance}
+            onClick={() => advance()}
           >
             {busy ? "Working…" : step === 4 ? "Create link & QR" : "Continue"}{" "}
             <ArrowRight />

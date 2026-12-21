@@ -1,3 +1,15 @@
+import { message } from "./messages.js";
+const versions = new Set();
+for (let t = 0; t < 10; t++)
+  for (let o = 0; o < 6; o++)
+    for (let v = 0; v < 5; v++) {
+      const m = message(t, o, v);
+      assert(
+        m.notes.length === 6 && m.notes.every(Boolean) && m.end.length <= 100,
+      );
+      versions.add(m.letter);
+    }
+assert.equal(versions.size, 300);
 import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
 import decode from "jsqr";
@@ -33,7 +45,39 @@ try {
   await click("Create a surprise");
   await fill("Your name", "Arjun");
   await fill("Their name", "Siri");
+  await p.getByLabel("Occasion").selectOption({ label: "Birthday" });
+  await click("Telugu touch");
+  await click("Moonlight");
+  assert.match(await p.locator(".sample").innerText(), /Puttina roju/);
+  assert.match(await p.locator(".sample").innerText(), /moonlight/);
+  await click("Review & share");
+  await click("Preview surprise");
+  await click("Exit preview");
+  await click("Create link & QR");
+  const quickLink = await p.getByLabel("Gift link").inputValue();
+  const data = await p.request.post(
+    quickLink.split("#")[0] + "api/" + quickLink.split("/").pop() + "/open",
+    { data: {} },
+  );
+  const { story } = await data.json();
+  assert.match(story.letter, /Puttina roju/);
+  assert.equal(story.notes.length, 6);
+  await click("Manage surprise");
+  await click("Delete");
+  await click("Create your first surprise");
+  await fill("Your name", "Arjun");
+  await fill("Their name", "Siri");
   await click("Continue");
+  await fill("A moment you remember", "Our own memory");
+  await click("Back");
+  await click("Quiet promise");
+  await p.getByLabel("Occasion").selectOption({ label: "Anniversary" });
+  await click("Continue");
+  assert.equal(
+    await p.getByLabel("A moment you remember").inputValue(),
+    "Our own memory",
+  );
+
   await p.locator("input[type=file]").first().setInputFiles("public/love.webp");
   await click("Continue");
   await fill("Your love letter", "ప్రేమతో");
@@ -81,7 +125,7 @@ try {
   await fill("Secret answer", "hyd");
   await click("Unlock");
   await click("Open my surprise");
-  for (let i = 0; i < 12; i++) await click("Next");
+  for (let i = 0; i < 16; i++) await click("Next");
   await click("Send something back");
   await click("Add a hug");
   await click("Send one reply");
