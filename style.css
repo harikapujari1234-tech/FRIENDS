@@ -227,8 +227,7 @@ h3 {
   width: 100%;
   background: #492136;
 }
-.theme img,
-.backdrop {
+.theme img {
   object-fit: cover;
   width: 100%;
   height: 100%;
@@ -275,8 +274,7 @@ summary {
 details[open] summary {
   margin-bottom: 14px;
 }
-.panel,
-.paper {
+.panel {
   max-width: 800px;
   margin: 36px auto;
   padding: 42px;
@@ -372,78 +370,6 @@ audio {
 hr {
   border: 0;
   border-top: 1px solid var(--line);
-}
-.story {
-  position: relative;
-  isolation: isolate;
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 32px 12px;
-}
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  object-position: 75% center;
-}
-.paper {
-  margin: auto;
-  width: min(100%, 590px);
-  background: #fffbf5f5;
-  padding: 28px;
-  text-align: center;
-}
-.paper small {
-  margin: 0;
-}
-.chapter {
-  white-space: pre-line;
-  font-size: 19px;
-  animation: fade 0.7s;
-  margin: 28px 0 36px;
-}
-.chapter h2 {
-  font-size: 40px;
-  color: var(--rose);
-  margin: 16px 0;
-}
-.hand {
-  font: 700 29px/1.5 Caveat;
-  text-align: left;
-  padding: 3%;
-}
-.envelope {
-  width: 230px;
-  height: 170px;
-  object-fit: cover;
-  border: 6px solid white;
-  border-radius: 10px;
-  transform: rotate(-5deg);
-  box-shadow: 0 8px 28px #55223830;
-  margin: 16px;
-}
-.t1,
-.t8 {
-  --rose: #624090;
-}
-.t3 {
-  --rose: #a34318;
-}
-
-.beat svg {
-  width: 130px;
-  height: 130px;
-  animation: pulse 0.85s infinite alternate;
-}
-.beat {
-  touch-action: none;
-  user-select: none;
-}
-.holding {
-  background: conic-gradient(pink, white);
-  transform: scale(1.25);
-  transition: 5s;
 }
 .puzzle {
   display: grid;
@@ -617,8 +543,7 @@ hr {
   .pair label {
     margin-bottom: 0;
   }
-  .panel,
-  .paper {
+  .panel {
     padding: 18px;
     border-radius: 20px;
     min-width: 0;
@@ -626,12 +551,8 @@ hr {
   .panel {
     margin: 12px;
   }
-  .panel h2,
-  .chapter h2 {
+  .panel h2 {
     font-size: 32px;
-  }
-  .story {
-    grid-template-columns: 100%;
   }
   footer {
     font-size: 12px;
@@ -657,14 +578,6 @@ hr {
   .intro .outline {
     gap: 5px;
   }
-}
-.story.t4 img:not(.backdrop),
-.story.t5 img:not(.backdrop),
-.story.t6 img:not(.backdrop),
-.story.t7 img:not(.backdrop),
-.story.t8 img:not(.backdrop),
-.story.t9 img:not(.backdrop) {
-  filter: none;
 }
 .versions {
   padding: 18px 0;
@@ -988,8 +901,7 @@ body:has(.panel) {
   text-shadow: 0 2px 16px #210518;
   max-width: 95%;
 }
-.studioArt span,
-.dedication {
+.studioArt span {
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -1047,71 +959,6 @@ body:has(.panel) {
 .versions button[aria-pressed="false"] {
   border-color: var(--line);
   color: var(--ink);
-}
-.story {
-  background: #160e2852;
-}
-.story .backdrop {
-  z-index: -2;
-}
-.paper {
-  position: relative;
-  background: #fffaf4f7;
-  box-shadow: 0 26px 95px #10062666;
-  overflow: hidden;
-  backdrop-filter: blur(16px);
-}
-.ribbon {
-  height: 5px;
-  position: absolute;
-  inset: 0 0 auto;
-  background: #f8d9d9;
-}
-.ribbon div {
-  background: linear-gradient(90deg, #ffab99, #c53e6c);
-  height: 100%;
-  transition: width 0.5s;
-}
-.chapter {
-  font:
-    20px/1.65 Georgia,
-    serif;
-  animation: pageIn 0.6s;
-}
-.chapter button,
-.chapter summary {
-  font-family: "DM Sans Variable", sans-serif;
-}
-.chapter h2 {
-  font-weight: 500;
-  color: #371933;
-}
-.dedication {
-  color: var(--rose);
-  font-family: "DM Sans Variable", sans-serif;
-}
-.seal {
-  padding: 0;
-}
-.seal .envelope {
-  border: 0;
-  box-shadow: 0 15px 30px #62213935;
-  transition: 0.4s;
-}
-.seal:hover .envelope {
-  transform: rotate(0) scale(1.04);
-}
-.opening .chapter p {
-  color: #765367;
-  font:
-    16px/1.7 "DM Sans Variable",
-    sans-serif;
-}
-@keyframes pageIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
 }
 @media (max-width: 1100px) {
   .landing header {
@@ -1254,23 +1101,6 @@ body:has(.panel) {
   .sample p {
     font-size: 16px;
   }
-  .paper .chapter h2 {
-    font-size: 31px;
-  }
-  .chapter {
-    font-size: 18px;
-    margin: 20px 0;
-  }
-  .chapter button {
-    font-size: 15px;
-  }
-  .chapter .float {
-    font-size: 32px;
-  }
-  .envelope {
-    width: min(55vw, 230px);
-    height: 150px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lights {
@@ -1289,9 +1119,6 @@ body:has(.panel) {
 }
 .landing header .mine {
   text-shadow: 0 1px 5px #100c22;
-}
-.story .lights {
-  z-index: -1;
 }
 @media (max-width: 370px) {
   .intro .row button {

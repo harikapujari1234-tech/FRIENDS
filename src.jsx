@@ -24,6 +24,8 @@ import {
   Palette,
   Send,
   LockKeyhole,
+  RotateCcw,
+  Headphones,
 } from "lucide-react";
 import QRCode from "qrcode";
 import confetti from "canvas-confetti";
@@ -32,6 +34,8 @@ import "@fontsource-variable/playfair-display";
 import "@fontsource/caveat/700.css";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./style.css";
+import "./cinema.css";
+import { Pulse, Seal, Bouquet, SaveLetter, Butterfly } from "./keepsakes.jsx";
 const themes = [
   "Sunset Love",
   "Moonlight",
@@ -52,7 +56,7 @@ const images = [
   "blossom",
   "cinema",
   "garden",
-  "rain",
+  "monsoon",
   "cosmos",
   "cute",
   "moon",
@@ -95,14 +99,14 @@ const endings = [
   "Can we start again?",
 ];
 const demo = {
-  theme: 1,
+  theme: 7,
   to: "Siri",
   from: "Arjun",
   date: "2024-08-14",
   occasion: occasions[0],
   first:
     "That rainy evening, we shared one umbrella and missed two buses. I was hoping we’d miss a third.",
-  why: "How you move the umbrella towards me and forget about your own shoulder.\nThe way you say ‘inka cheppu’ when I think I’ve talked too much.\nThat little laugh I hear just before you say goodbye.",
+  why: "How you noticed my wet shoulder and pulled me closer.\nThe way you say ‘inka cheppu’ when I think I’ve talked too much.\nThat little laugh I hear just before you say goodbye.",
   future:
     "A little balcony, two cups of chai and a rainy Sunday. This time we’ll have nowhere else to be.",
   letter:
@@ -110,17 +114,13 @@ const demo = {
   end: "Five more minutes, Siri? ♥",
   photos: [
     {
-      url: art(0),
-      text: "You asked me to look at the sky. I was watching the pink light on your face.",
-    },
-    {
-      url: art(3),
-      text: "Our first Sankranti. All those lights, and I could still find you in the crowd by your laugh.",
+      url: "/rain-story0.webp",
+      text: "I should have been looking out for the bus. I was trying to remember exactly how you looked at me.",
     },
   ],
   games: ["Heartbeat", "Butterflies", "Bouquet"],
   notes: [
-    "Look up at the moon tonight. Imagine me saving you the seat beside me.",
+    "If it starts to rain, call me. We can leave the windows open and listen together.",
     "You can call and say nothing. I’ll tell you about my day until you feel like talking, or until you fall asleep.",
   ],
   sound: "Soft piano",
@@ -233,17 +233,22 @@ function Lights() {
 function Home() {
   const [all, expand] = state(false),
     [playing, toggle] = state(false);
-  effect(() => {
-    if (!playing) return;
-    let i = 0;
-    const ring = () =>
-      tone([0, 7, 12, 16, 19, 16, 12, 7, 5, 9, 12, 16, 14, 12, 7, 4][i++ % 16]);
-    ring();
-    const t = setInterval(ring, 610);
-    return () => clearInterval(t);
-  }, [playing]);
+  const track = ref();
+  function listen() {
+    if (playing) {
+      track.current.pause();
+      toggle(false);
+    } else {
+      track.current.volume = 0.65;
+      track.current
+        .play()
+        .then(() => toggle(true))
+        .catch(() => toggle(false));
+    }
+  }
   return (
     <div className="landing">
+      <audio src="/five-minutes.mp3" ref={track} preload="none" loop />
       <Header />
       <main className="hero">
         <Lights />
@@ -275,11 +280,7 @@ function Home() {
             <LockKeyhole /> Private link <i /> No sign-up needed
           </small>
         </div>
-        <button
-          className="sound"
-          aria-pressed={playing}
-          onClick={() => toggle(!playing)}
-        >
+        <button className="sound" aria-pressed={playing} onClick={listen}>
           {playing ? <Music /> : <VolumeX />}
           {playing ? "Sound on" : "Sound off"}
         </button>
@@ -297,6 +298,22 @@ function Home() {
           </button>
         </div>
         <Themes all={all} />
+      </section>
+      <section className="featured">
+        <div className="drizzle" aria-hidden="true" />
+        <div className="kicker">
+          <b /> A story from Hyderabad
+        </div>
+        <h2>
+          Five more <em>minutes.</em>
+        </h2>
+        <p>
+          “That rainy evening, we shared one umbrella and missed two buses. I
+          was hoping we’d miss a third.”
+        </p>
+        <button className="primary" onClick={() => go("demo")}>
+          <Play fill="currentColor" /> Open Arjun’s letter
+        </button>
       </section>
       <section id="how">
         <div className="label">HOW IT WORKS</div>
@@ -462,6 +479,7 @@ function Creator({ initial }) {
     [style, choose] = state(0),
     [step, next] = state(0),
     [preview, show] = state(false),
+    [secret, remember] = state(""),
     [busy, wait] = state(false);
   const occasion = occasions.indexOf(draft.occasion);
   const { captions, ...defaults } = message(draft.theme, occasion, style);
@@ -504,6 +522,7 @@ function Creator({ initial }) {
       s.games.includes(k) ? s.games.filter((a) => a !== k) : [...s.games, k],
     );
   const { answer, question, ...story } = s;
+  if (secret.trim()) story.letter = s.letter + "\n\nP.S. " + secret.trim();
   if (s.sound !== "My audio") delete story.song;
   const { photos, voice, video, song, ...textFields } = story;
   const mediaSize = React.useMemo(
@@ -556,6 +575,12 @@ function Creator({ initial }) {
     if (!s.to?.trim() || !s.from?.trim()) return alert("Add both names.");
     if ((quick || step === 2 || step === 4) && !s.letter?.trim())
       return alert("Write your letter first.");
+    if ((quick || step === 2 || step === 4) && story.letter.length > 3000)
+      return alert(
+        "Please shorten the letter or P.S. by " +
+          (story.letter.length - 3000) +
+          " characters.",
+      );
     if (step < 4) {
       next(quick ? 4 : step + 1);
       scrollTo(0, 0);
@@ -586,7 +611,7 @@ function Creator({ initial }) {
   return (
     <>
       <Header />
-      <section className="panel studio">
+      <section className={"panel studio" + (step === 0 ? " composing" : "")}>
         <div className="studioArt">
           <img src={art(s.theme)} alt="" />
           <div>
@@ -596,7 +621,9 @@ function Creator({ initial }) {
             </strong>
           </div>
         </div>
-        <div className="label">STEP {step + 1} OF 5</div>
+        <div className="label">
+          {step === 0 ? "Your letter" : "STEP " + (step + 1) + " OF 5"}
+        </div>
         <h2>
           {
             [
@@ -608,7 +635,7 @@ function Creator({ initial }) {
             ][step]
           }
         </h2>
-        <progress value={step + 1} max="5" />
+        {step !== 0 && <progress value={step + 1} max="5" />}
         {step === 0 && (
           <>
             <div className="pair">
@@ -647,12 +674,16 @@ function Creator({ initial }) {
                   </button>
                 ))}
               </div>
-              <div className="sample" aria-live="polite">
-                <strong>
-                  {themes[s.theme]} · {s.occasion}
-                </strong>
-                <p>{s.letter}</p>
-                <em>{s.end}</em>
+              <div className="detailPrompt">
+                <Field
+                  title="P.S. Something only you two know (optional)"
+                  placeholder="That night I said I was sleepy… I just wanted you to say ‘stay’."
+                  large
+                  rows={2}
+                  maxLength={220}
+                  value={secret}
+                  onChange={remember}
+                />
               </div>
               {edited && (
                 <p>
@@ -660,21 +691,35 @@ function Creator({ initial }) {
                   <button onClick={restore}>Restore suggested text</button>
                 </p>
               )}
-              <button className="primary" onClick={() => advance(true)}>
-                Review & share <ArrowRight />
-              </button>
-              <p>Or choose a theme below and continue to customize.</p>
             </div>
-            <h3>Choose your theme</h3>
-            <Themes
-              selected={s.theme}
-              pick={(i) => {
-                update("theme", i);
-                document
-                  .querySelector(".versions")
-                  ?.scrollIntoView({ block: "start" });
-              }}
-            />
+            <div className="themePicker">
+              <h3>Choose your theme</h3>
+              <Themes selected={s.theme} pick={(i) => update("theme", i)} />
+            </div>
+            <aside className="letterView">
+              <div className="letterImage">
+                <img src={art(s.theme)} alt="" />
+                <span>
+                  {themes[s.theme]} · {s.occasion}
+                </span>
+              </div>
+              <div className="sample" aria-live="polite">
+                <h3>Dear {s.to?.trim() || "you"},</h3>
+                <p>{story.letter}</p>
+                <div className="signed">— {s.from?.trim() || "Me"}</div>
+                <em>{s.end}</em>
+              </div>
+
+              <div className="row center">
+                <button className="primary" onClick={() => advance(true)}>
+                  Review & share <ArrowRight />
+                </button>
+                <button className="outline" onClick={() => advance()}>
+                  Customize
+                </button>
+              </div>
+              <p>Customize to add photos, music or your own words.</p>
+            </aside>
           </>
         )}
         {step === 1 && (
@@ -748,6 +793,14 @@ function Creator({ initial }) {
               placeholder: "Hey Bangaram…",
               rows: 7,
             })}
+            <Field
+              title="P.S. Something only you two know (optional)"
+              large
+              rows={2}
+              maxLength={220}
+              value={secret}
+              onChange={remember}
+            />
             {field("end", "Last words", false, {
               placeholder: endings[occasions.indexOf(s.occasion)],
             })}
@@ -821,31 +874,43 @@ function Creator({ initial }) {
             </p>
           </>
         )}
-        <p>
-          {size.toFixed(1)} / 24 MB{" "}
-          {size > 24 ? "· Remove some media to continue" : ""}
-        </p>
-        <div className="row split">
-          <button
-            disabled={busy}
-            onClick={() => (step ? next(step - 1) : go("home"))}
-          >
-            <ChevronLeft />
-            Back
-          </button>
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              size > 24 ||
-              (step === 1 && s.sound === "My audio" && !s.song)
-            }
-            onClick={() => advance()}
-          >
-            {busy ? "Working…" : step === 4 ? "Create link & QR" : "Continue"}{" "}
-            <ArrowRight />
-          </button>
-        </div>
+        {step > 0 && (
+          <>
+            {" "}
+            <p>
+              {size.toFixed(1)} / 24 MB{" "}
+              {size > 24 ? "· Remove some media to continue" : ""}
+            </p>
+            <div className="row split">
+              <button
+                disabled={busy}
+                onClick={() => {
+                  next(step - 1);
+                  scrollTo(0, 0);
+                }}
+              >
+                <ChevronLeft />
+                Back
+              </button>
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  size > 24 ||
+                  (step === 1 && s.sound === "My audio" && !s.song)
+                }
+                onClick={() => advance()}
+              >
+                {busy
+                  ? "Working…"
+                  : step === 4
+                    ? "Create link & QR"
+                    : "Continue"}{" "}
+                <ArrowRight />
+              </button>
+            </div>
+          </>
+        )}
       </section>
     </>
   );
@@ -1091,11 +1156,19 @@ function Clock({ date }) {
   }, []);
   let d = Math.max(0, Math.floor((now - new Date(date + "T00:00:00")) / 1000));
   return (
-    <p>
-      {Math.floor(d / 86400)} days · {Math.floor(d / 3600) % 24}h{" "}
-      {Math.floor(d / 60) % 60}m {d % 60}s<br />
-      since {date}
-    </p>
+    <div className="timeSince">
+      {[
+        [Math.floor(d / 86400), "days"],
+        [Math.floor(d / 3600) % 24, "hours"],
+        [Math.floor(d / 60) % 60, "mins"],
+        [d % 60, "secs"],
+      ].map(([amount, unit]) => (
+        <span key={unit}>
+          {String(amount).padStart(2, "0")}
+          <small>{unit}</small>
+        </span>
+      ))}
+    </div>
   );
 }
 function Mirror({ src }) {
@@ -1219,11 +1292,19 @@ function Mist({ src }) {
 function Game({ name, s, photos }) {
   const [i, set] = state(-1),
     [tiles, swap] = state([4, 6, 2, 8, 1, 3, 7, 0, 5]),
-    canvas = ref(),
     timer = ref();
   const src = photos[0].url,
     lines = s.why?.split("\n").filter(Boolean) || [],
-    bits = lines.length ? lines : [s.first, s.future, s.letter].filter(Boolean);
+    bits =
+      s === demo && name === "Butterflies"
+        ? [
+            "You said ‘bus vachindi’ and I heard ‘we have to say goodbye.’",
+            "I still remember how cold your fingers were when you took my hand.",
+            "For the whole ride home, I kept the wet window seat. I wanted to watch the rain.",
+          ]
+        : lines.length
+          ? lines
+          : [s.first, s.future, s.letter].filter(Boolean);
   effect(() => {
     if (name === "Little movie")
       timer.current = setInterval(
@@ -1233,36 +1314,7 @@ function Game({ name, s, photos }) {
     return () => clearInterval(timer.current);
   }, []);
   if (name === "Magic mirror") return <Mirror src={src} />;
-  if (name === "Heartbeat")
-    return i === 1 ? (
-      <>
-        <img className="cover" src={src} />
-        <p>Inni maatalu raasinaa, nuvvu edurugaa unte navvesthaanemo.</p>
-      </>
-    ) : (
-      <>
-        <p>Hold my heart for five seconds</p>
-        <button
-          className={"beat " + (i === 0 ? "holding" : "")}
-          aria-label="Hold my heart"
-          onContextMenu={(e) => e.preventDefault()}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            set(0);
-            timer.current = setTimeout(() => set(1), 5000);
-          }}
-          onLostPointerCapture={() => {
-            clearTimeout(timer.current);
-            set((k) => (k === 1 ? 1 : -1));
-          }}
-          onClick={(e) => {
-            if (!e.detail) set(1);
-          }}
-        >
-          <Heart fill="currentColor" />
-        </button>
-      </>
-    );
+  if (name === "Heartbeat") return <Pulse photo={src} />;
   if (name === "Photo puzzle") {
     let solved = tiles.every((x, j) => x === j);
     return (
@@ -1295,50 +1347,7 @@ function Game({ name, s, photos }) {
       </>
     );
   }
-  if (name === "Bouquet") {
-    let flowers = ["🌹", "🌻", "🌷", "🌸", "🪻", "🌼"];
-    function draw() {
-      let c = canvas.current.getContext("2d");
-      c.fillStyle = "#fff4ea";
-      c.fillRect(0, 0, 600, 520);
-      c.textAlign = "center";
-      c.fillStyle = "#ab3059";
-      c.font = "italic 40px Georgia";
-      c.fillText("For " + s.to, 300, 70, 550);
-      c.strokeStyle = "#52805b";
-      c.lineWidth = 7;
-      for (let j = 0; j <= i; j++) {
-        let x = 100 + j * 80,
-          y = 160 + Math.abs(2.5 - j) * 45;
-        c.beginPath();
-        c.moveTo(300, 430);
-        c.lineTo(x, y);
-        c.stroke();
-        c.font = "92px sans-serif";
-        c.fillText(flowers[j], x, y);
-      }
-      c.fillText("🎀", 300, 455);
-    }
-    return (
-      <>
-        <canvas
-          width="600"
-          height="520"
-          className="qr"
-          ref={(el) => {
-            canvas.current = el;
-            if (el) draw();
-          }}
-        />
-        <button
-          className="outline"
-          onClick={() => (i < 5 ? set(i + 1) : save(canvas.current, "Bouquet"))}
-        >
-          {i < 5 ? "Grow a flower" : "Save bouquet"}
-        </button>
-      </>
-    );
-  }
+  if (name === "Bouquet") return <Bouquet to={s.to} from={s.from} />;
   if (name === "Wipe the mist") return <Mist src={src} />;
   if (name === "Little movie")
     return (
@@ -1354,6 +1363,8 @@ function Game({ name, s, photos }) {
       {(piano ? [0, 2, 4, 5, 7, 9, 11, 12] : bits).map((v, j) => (
         <button
           className={piano ? "key" : "float"}
+          aria-label={piano ? undefined : name + " " + (j + 1)}
+          aria-pressed={piano ? undefined : i === j}
           key={j}
           style={{ animationDelay: -j * 0.4 + "s" }}
           onClick={() => {
@@ -1361,15 +1372,19 @@ function Game({ name, s, photos }) {
             if (piano) tone(v);
           }}
         >
-          {piano
-            ? "CDEFGABC"[j]
-            : name === "Candles"
-              ? i === j
-                ? "🔥"
-                : "🕯️"
-              : name === "Star wishes"
-                ? "⭐"
-                : "🦋"}
+          {piano ? (
+            "CDEFGABC"[j]
+          ) : name === "Candles" ? (
+            i === j ? (
+              "🔥"
+            ) : (
+              "🕯️"
+            )
+          ) : name === "Star wishes" ? (
+            "⭐"
+          ) : (
+            <Butterfly index={j} />
+          )}
         </button>
       ))}
       {i >= 0 && (
@@ -1377,7 +1392,9 @@ function Game({ name, s, photos }) {
           {piano && (
             <img className="cover" src={photos[i % photos.length].url} />
           )}
-          <p>{bits[i % bits.length]}</p>
+          <p key={i} className="caption" aria-live="polite">
+            {bits[i % bits.length]}
+          </p>
         </>
       )}
     </>
@@ -1403,7 +1420,11 @@ function Reply({ id, answer }) {
   ) : (
     <details>
       <summary>Send something back</summary>
-      <button onClick={() => set("Sending you the biggest hug 🫂")}>
+      <button
+        onClick={() =>
+          set((v) => (v.trim() ? v + " 🫂" : "Sending you the biggest hug 🫂"))
+        }
+      >
         Add a hug
       </button>
       <Field title="Your reply" value={note} onChange={set} large />
@@ -1422,171 +1443,370 @@ function Story({ s, close, id, answer }) {
   const [n, jump] = state(0),
     [music, mute] = state(false),
     [reveal, set] = state(false),
-    track = ref();
-  effect(() => {
-    if (!music) return;
-    if (s.sound === "My audio") {
-      let a = track.current;
-      a.play().catch(() => mute(false));
-      return () => a.pause();
+    [opening, unfold] = state(false);
+  const track = ref(),
+    timer = ref(),
+    chapters = ref(),
+    heading = ref(),
+    manual = ref(false);
+  const sample = s === demo;
+  const trackUrl =
+    s.sound === "My audio"
+      ? valid(s.song)
+      : s.sound === "Soft piano"
+        ? "/five-minutes.mp3"
+        : undefined;
+  function play(on) {
+    if (!trackUrl) {
+      mute(on);
+      return;
     }
-    let k = 0,
-      play = () =>
-        tone(
-          [0, 7, 12, 16, 14, 7, 4, 7, 5, 12, 16, 19, 16, 12, 7, 2][k++ % 16] +
-            (s.sound === "Music box" ? 12 : 0),
-        );
-    play();
-    let t = setInterval(play, 580);
+    const el = track.current;
+    if (!on) {
+      el.pause();
+      mute(false);
+      return;
+    }
+    el.volume = 0.64;
+    el.play()
+      .then(() => mute(!el.paused))
+      .catch(() => mute(false));
+  }
+  effect(() => () => clearTimeout(timer.current), []);
+  effect(() => {
+    if (!music || s.sound !== "Music box") return;
+    let i = 0;
+    const next = () =>
+      tone(
+        [12, 19, 24, 28, 26, 19, 16, 19, 17, 24, 28, 31, 28, 24, 19, 14][
+          i++ % 16
+        ],
+      );
+    next();
+    const t = setInterval(next, 610);
     return () => clearInterval(t);
   }, [music]);
-  const photos = s.photos.length ? s.photos : [{ url: art(s.theme) }];
+  const base = sample ? "/monsoon.webp" : art(s.theme);
+  const photos = s.photos.length ? s.photos : [{ url: base }];
   const game = (g) => <Game name={g} photos={photos} s={s} />;
-  let pages = [
+  const stageNames = {
+    Heartbeat: "Hold my heart",
+    Bouquet: "Flowers for you",
+    Butterflies: "A little flutter",
+    "Star wishes": "A sky full of you",
+    Candles: "A wish for each light",
+    Piano: "A song between us",
+  };
+  const fresh = s.occasion === "A fresh start";
+  const pages = [
     [
-      "Hey " + s.to + "…",
+      "opening",
+      "For " + s.to,
       <>
-        <button
-          className="seal"
-          aria-label="Unseal letter"
-          onClick={() => move(1)}
-        >
-          <img className="envelope" src={art(2)} alt="A sealed love letter" />
-        </button>
-        <p>
-          {s.from} made something just for you.
-          <br />
-          Put on your headphones.
-        </p>
+        <Seal open={open} started={opening} />
+        <p className="fromScript">With love, {s.from}</p>
       </>,
     ],
-    s.games.includes("Heartbeat") && ["Hold my heart", game("Heartbeat")],
+    s.games.includes("Heartbeat") && [
+      "pulse",
+      "Hold my heart",
+      game("Heartbeat"),
+    ],
     (s.first || s.date) && [
-      "A moment I keep coming back to",
+      "memory",
+      sample ? "That evening in the rain" : "A moment I keep coming back to",
       <>
         {s.date && <Clock date={s.date} />}
-        {s.first}
+        <p className="quote">{s.first}</p>
       </>,
     ],
-    ...s.photos.map((p) => [
-      "Through my eyes",
+    ...s.photos.map((p, index) => [
+      "print",
+      sample ? "Under one umbrella" : "Through my eyes",
       <>
-        <img className="cover" src={p.url} alt="Our memory" />
+        <button
+          className="printPhoto"
+          disabled={!p.text}
+          onClick={() => set(!reveal)}
+          aria-label={reveal ? "Hide memory" : "Reveal memory"}
+        >
+          <img src={p.url} alt={"Our memory " + (index + 1)} />
+          <Heart fill="currentColor" />
+        </button>
         {p.text &&
           (reveal ? (
-            <p>{p.text}</p>
+            <p className="caption">{p.text}</p>
           ) : (
-            <button className="outline" onClick={() => set(true)}>
+            <button className="glassBtn" onClick={() => set(true)}>
+              <Mail />
               What I was thinking
             </button>
           ))}
       </>,
     ]),
     valid(s.video, "video") && [
+      "film",
       "Our little film",
-      <video controls playsInline src={s.video} onPlay={() => mute(false)} />,
+      <video controls playsInline src={s.video} onPlay={() => play(false)} />,
     ],
     valid(s.voice) && [
+      "voice",
       "Close your eyes",
-      <audio controls src={s.voice} onPlay={() => mute(false)} />,
+      <>
+        <p>I wanted you to hear this in my voice.</p>
+        <audio controls src={s.voice} onPlay={() => play(false)} />
+      </>,
     ],
-    s.why && ["Why I love you", s.why],
-    ...s.games.filter((g) => g !== "Heartbeat").map((g) => [g, game(g)]),
-    s.future && ["A little dream of mine", s.future],
-    s.notes.some(Boolean) && [
-      "Open when…",
-      s.notes.map(
-        (v, i) =>
-          v && (
-            <details key={i}>
-              <summary>{letters[i]}</summary>
+    s.why && [
+      "reasons",
+      fresh ? "What I appreciate about you" : "Why I love you",
+      <div className="reasons">
+        {s.why
+          .split("\n")
+          .filter((v) => v.trim())
+          .map((v, i) => (
+            <p key={i} style={{ animationDelay: Math.min(i * 0.2, 1) + "s" }}>
+              <span>{String(i + 1).padStart(2, "0")}</span>
               {v}
-            </details>
-          ),
-      ),
+            </p>
+          ))}
+      </div>,
     ],
-    [
-      "Dear " + s.to + ",",
-      <div className="hand">
-        {s.letter}
-        <br />— {s.from}
+    ...s.games
+      .filter((g) => g !== "Heartbeat")
+      .map((g) => [
+        g === "Bouquet" ? "flowers" : "game",
+        stageNames[g] || g,
+        game(g),
+      ]),
+    s.future && [
+      "future",
+      sample ? "One rainy Sunday" : "A little dream of mine",
+      <p className="quote">{s.future}</p>,
+    ],
+    s.notes.some(Boolean) && [
+      "notes",
+      "Open when…",
+      <div className="noteShelf">
+        {s.notes.map(
+          (v, i) =>
+            v && (
+              <details key={i}>
+                <summary>
+                  <Mail />
+                  {letters[i]}
+                  <ChevronLeft />
+                </summary>
+                <p>{v}</p>
+              </details>
+            ),
+        )}
       </div>,
     ],
     [
+      "letter",
+      "Dear " + s.to + ",",
+      <>
+        <div className="words">{s.letter}</div>
+        <div className="signed">— {s.from}</div>
+        <SaveLetter s={s} art={base} />
+      </>,
+    ],
+    [
+      "finale",
       s.end || endings[occasions.indexOf(s.occasion)],
       <>
-        <p>
-          {s.from} ♥ {s.to}
+        <p className="fromScript">
+          {s.from} <Heart fill="currentColor" /> {s.to}
         </p>
         {id && <Reply id={id} answer={answer} />}
+        {sample && (
+          <button className="primary" onClick={() => go("create/7")}>
+            Create your own <ArrowRight />
+          </button>
+        )}
       </>,
     ],
   ].filter(Boolean);
-  const last = n === pages.length - 1;
+  const [scene, title, content] = pages[n],
+    last = n === pages.length - 1;
+  const scenery =
+    scene === "future" && s.theme === 7
+      ? "/rain-story1.webp"
+      : scene === "memory" && s.theme === 7 && !sample
+        ? "/rain.webp"
+        : base;
+  const rain = (sample || s.theme === 7) && scene !== "future";
   function move(k) {
-    if (!n) mute(s.sound !== "Silent");
-    if (k === pages.length - 1)
+    if (opening) return;
+    if (k === 0) play(false);
+    if (k === pages.length - 1 && !fresh)
       confetti({
-        particleCount: 140,
-        spread: 120,
+        particleCount: 90,
+        spread: 150,
+        startVelocity: 42,
+        origin: { y: 0.58 },
+        ticks: 230,
+        gravity: 0.55,
         disableForReducedMotion: true,
-        colors: ["#eb5679", "#ffbd55", "#fc91c5"],
+        colors: ["#ffd198", "#ffb5bc", "#fff7ec", "#fa788f"],
       });
     set(false);
     jump(k);
-    scrollTo(0, 0);
   }
+  function open() {
+    if (opening) return;
+    if (!manual.current && s.sound !== "Silent") play(true);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return move(1);
+    unfold(true);
+    timer.current = setTimeout(() => {
+      unfold(false);
+      jump(1);
+    }, 850);
+  }
+  effect(() => {
+    scrollTo(0, 0);
+    if (n) heading.current?.focus({ preventScroll: true });
+  }, [n]);
   return (
-    <main className={"story t" + s.theme}>
-      <img className="backdrop" src={art(s.theme)} alt="" />
-      <audio ref={track} loop src={valid(s.song)} />
-      <Lights />
-      <div className={"paper" + (!n ? " opening" : "")}>
-        <div className="ribbon" aria-hidden="true">
-          <div style={{ width: ((n + 1) / pages.length) * 100 + "%" }} />
-        </div>
-        <div className="row split">
-          {close ? (
-            <button onClick={close}>
-              <X />
-              Exit preview
-            </button>
-          ) : (
-            <Heart />
-          )}
-          <small>
-            {n + 1} / {pages.length}
-          </small>
-          {s.sound !== "Silent" && (
-            <button aria-label="Toggle music" onClick={() => mute(!music)}>
-              {music ? <Music /> : <VolumeX />}
-            </button>
-          )}
-        </div>
-        <div key={n} className="chapter">
-          <div className="dedication">
+    <main
+      className={"experience scene-" + scene + (sample ? " demoScene" : "")}
+    >
+      <img className="vista" src={scenery} key={scenery} alt="" />
+      {rain ? <div className="drizzle" aria-hidden="true" /> : <Lights />}
+      <audio ref={track} loop preload="none" src={trackUrl} />
+      <div className="screenTop">
+        {close ? (
+          <button onClick={close}>
+            <X /> Exit preview
+          </button>
+        ) : (
+          <span className="miniLogo">
+            <img src="/heart.svg" alt="" />
+            NeeKosam
+          </span>
+        )}
+        {n > 0 && (
+          <button
+            className="counter"
+            aria-label="Browse chapters"
+            onClick={() => chapters.current.showModal()}
+          >
+            <Menu /> {n + 1} / {pages.length}
+          </button>
+        )}
+        {s.sound !== "Silent" ? (
+          <button
+            aria-label="Toggle music"
+            aria-pressed={music}
+            onClick={() => {
+              manual.current = true;
+              play(!music);
+            }}
+          >
+            {music ? <Music /> : <VolumeX />}
+            <span>{music ? "Sound on" : "Sound off"}</span>
+          </button>
+        ) : (
+          <span />
+        )}
+      </div>
+      <div className="stage">
+        <div key={n} className="frame">
+          <div className="kicker">
+            <b />{" "}
             {!n
-              ? s.occasion
+              ? sample
+                ? "A Hyderabad love story"
+                : s.occasion
               : last
                 ? "With love"
-                : "Chapter " + String(n).padStart(2, "0")}
+                : scene === "letter"
+                  ? "Nee Kosam"
+                  : s.date && scene === "memory"
+                    ? (sample ? "Hyderabad · " : "Since ") +
+                      new Date(s.date + "T00:00:00").toLocaleDateString(
+                        "en-GB",
+                        { year: "numeric", month: "short", day: "numeric" },
+                      )
+                    : "Chapter " + String(n).padStart(2, "0")}{" "}
+            <b />
           </div>
-          <h2>{pages[n][0]}</h2>
-          {pages[n][1]}
+          <h2 tabIndex="-1" ref={heading}>
+            {title}
+          </h2>
+          {content}
         </div>
-        <div className="row center">
-          {n > 0 && (
-            <button aria-label="Previous" onClick={() => move(n - 1)}>
+        <div className="transport">
+          {n > 0 && !last && (
+            <button
+              aria-label="Previous"
+              className="prev"
+              onClick={() => move(n - 1)}
+            >
               <ChevronLeft />
             </button>
           )}
-          <button className="primary" onClick={() => move(last ? 0 : n + 1)}>
-            {last ? "Replay" : n ? "Next" : "Open my surprise"}
-            <ArrowRight />
+          <button
+            className={last ? "glassBtn" : "primary"}
+            disabled={opening}
+            onClick={() => (n ? move(last ? 0 : n + 1) : open())}
+          >
+            {last ? (
+              <>
+                <RotateCcw />
+                Replay
+              </>
+            ) : (
+              <>
+                {n ? "Next" : "Open my surprise"}
+                <ArrowRight />
+              </>
+            )}
           </button>
-          {last && !id && <button onClick={close}>Exit preview</button>}
+          {last && (
+            <button className="glassBtn" onClick={() => move(n - 1)}>
+              <Mail />
+              Read again
+            </button>
+          )}
         </div>
+        {!n && s.sound !== "Silent" && (
+          <small>
+            <Headphones /> Best with headphones
+          </small>
+        )}
       </div>
+      {n > 0 && (
+        <div className="spine">
+          {pages.map((_, i) => (
+            <span key={i} className={i <= n ? "lit" : ""} />
+          ))}
+        </div>
+      )}
+      <dialog ref={chapters} className="chapterList">
+        <button
+          className="dismiss"
+          aria-label="Close chapters"
+          onClick={() => chapters.current.close()}
+        >
+          <X />
+        </button>
+        <h3>Our story</h3>
+        {pages.map(([key, label], i) => (
+          <button
+            key={i}
+            aria-current={n === i ? "step" : undefined}
+            onClick={() => {
+              chapters.current.close();
+              move(i);
+            }}
+          >
+            <span>{String(i + 1).padStart(2, "0")}</span>
+            {key === "finale" ? "One last thing" : label}
+          </button>
+        ))}
+      </dialog>
     </main>
   );
 }

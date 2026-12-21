@@ -62,11 +62,35 @@ try {
   await click("View demo");
   await p.getByLabel("Unseal letter").click();
   await p.getByText("Hold my heart", { exact: true }).first().waitFor();
+  await p.waitForFunction(
+    () => document.querySelector(".experience audio").currentTime > 0,
+  );
+  await p.getByLabel("Hold my heart").press("Enter");
+  await p.locator(".heartReveal").waitFor();
+  await p.getByLabel("Browse chapters").click();
+  await p
+    .locator("dialog")
+    .getByText(/Flowers for you/)
+    .click();
+  for (let i = 0; i < 5; i++) await p.getByText(/Grow a flower/).click();
+  const verifyDownload = async (label, name) => {
+    const [d] = await Promise.all([p.waitForEvent("download"), click(label)]);
+    assert.equal(d.suggestedFilename(), name);
+    assert.equal(await d.failure(), null);
+  };
+  await verifyDownload("Save bouquet", "Flowers.png");
+  await p.getByLabel("Browse chapters").click();
+  await p
+    .locator("dialog")
+    .getByText(/Dear Siri/)
+    .click();
+  await verifyDownload("Save my letter", "NeeKosam-letter.png");
   await click("Exit preview");
   await click("Create a surprise");
   await fill("Your name", "Arjun");
   await fill("Their name", "Siri");
   await p.getByLabel("Occasion").selectOption({ label: "Birthday" });
+  await p.getByLabel(/Something only you two know/).fill("Our last bus");
   await click("Telugu touch");
   await click("Moonlight");
   assert.match(await p.locator(".sample").innerText(), /Puttina roju/);
@@ -82,18 +106,19 @@ try {
   );
   const { story } = await data.json();
   assert.match(story.letter, /Puttina roju/);
+  assert(story.letter.endsWith("P.S. Our last bus"));
   assert.equal(story.notes.length, 6);
   await click("Manage surprise");
   await click("Delete");
   await click("Create your first surprise");
   await fill("Your name", "Arjun");
   await fill("Their name", "Siri");
-  await click("Continue");
+  await click("Customize");
   await fill("A moment you remember", "Our own memory");
   await click("Back");
   await click("Quiet promise");
   await p.getByLabel("Occasion").selectOption({ label: "Anniversary" });
-  await click("Continue");
+  await click("Customize");
   assert.equal(
     await p.getByLabel("A moment you remember").inputValue(),
     "Our own memory",
