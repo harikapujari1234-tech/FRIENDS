@@ -1,0 +1,42 @@
+# NeeKosam · నీ కోసం
+
+A React love-letter creator for Telugu and English. A Node 24 server serves the Vite bundle and stores gifts and one reply per gift in SQLite.
+
+## Local setup
+
+Use Node 24 or later. Clone the project and start the development server
+
+```sh
+git clone https://github.com/harikapujari1234-tech/FRIENDS.git
+cd FRIENDS
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000 and select View demo or Create a surprise. Development mode is for local use only. Changes in the editor are in memory until you create a link. Leaving the editor loses the draft.
+
+## Deployment
+
+Deploy the repository to one persistent Node web service. GitHub Pages alone cannot run the API. Use a root domain over HTTPS. Set the build command to `npm ci && npm run build` and start command to `npm start`. The app reads PORT or defaults to 3000. Mount a persistent writable volume at /data and set DB_PATH=/data/stories.db. Otherwise data goes into stories.db in the working directory and can disappear during redeployment. Keep the database outside dist and public. Allow JSON bodies up to 25 MiB in your reverse proxy. Use a single instance and back up the volume.
+
+Alternatively use Docker with a named volume.
+
+```sh
+docker build -t neekosam .
+docker run --rm -p 3000:3000 -v neekosam-data:/data neekosam
+```
+
+Create real gifts on the final HTTPS domain. Localhost links open on the scanning device itself. Print a sufficiently large QR and scan the print before gifting. Keep the domain stable.
+
+## Privacy and limits
+
+- Send only the recipient link or QR. Anyone with it can access the gift unless a question is enabled. Answers are case insensitive and stored as salted scrypt digests. A guessable question offers limited protection.
+- The management URL grants reply access and deletion. Do not send it. My surprises keeps management keys in this browser's local storage. Save a private bookmark for recovery. There are no accounts or email notifications.
+- Content is **not end-to-end encrypted**. The host can read it. Delete a surprise from its management page to remove the active record. Backups and downloaded copies may persist. Polaroid includes the first photo directly in the downloadable artwork.
+- Gifts support up to 12 resized photos and a 24 MiB serialized payload including audio/video encoding. Use short clips in browser-compatible formats. Recording and camera access require permission and HTTPS or localhost. Mirror and mist streams stay on device.
+- Designed for personal use. Before allowing open public uploads, add creator authentication, storage quotas, moderation and retention controls. Configure rate limiting for your reverse proxy topology. Default limits may be shared across visitors behind a proxy.
+- Ten theme choices use four illustrated backgrounds with palette variations. The movie is a browser slideshow. Music is synthesized or uploaded by you.
+
+## Verification
+
+Run `npm run build && npm start`. In a second shell run `npm test` with Chromium installed. Set CHROME to its executable path if different from /usr/bin/chromium. BASE can point at a local test server. The test creates and removes a sample gift, checks mobile and desktop widths, decodes QR images and verifies restricted access and replies.

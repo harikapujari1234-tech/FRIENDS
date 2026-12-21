@@ -1,0 +1,1486 @@
+import React, {
+  useState as state,
+  useEffect as effect,
+  useRef as ref,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Heart,
+  ArrowRight,
+  Play,
+  Mail,
+  Music,
+  VolumeX,
+  X,
+  ChevronLeft,
+  Download,
+  Copy,
+  Trash2,
+  Mic,
+  Share2,
+  Menu,
+  Camera,
+  Palette,
+  Send,
+  LockKeyhole,
+} from "lucide-react";
+import QRCode from "qrcode";
+import confetti from "canvas-confetti";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/playfair-display";
+import "@fontsource/caveat/700.css";
+import "./style.css";
+const themes = [
+  "Sunset Love",
+  "Moonlight",
+  "Love Letters",
+  "Telugu Prema",
+  "Cherry Blossom",
+  "Vintage Cinema",
+  "Butterfly Garden",
+  "Rainy Evening",
+  "Cosmic Love",
+  "Cute Love",
+];
+const images = [
+  "love",
+  "moon",
+  "letter",
+  "temple",
+  "love",
+  "temple",
+  "love",
+  "moon",
+  "moon",
+  "letter",
+];
+const art = (i) => "/" + images[i] + ".webp";
+const games = [
+  "Heartbeat",
+  "Butterflies",
+  "Photo puzzle",
+  "Star wishes",
+  "Magic mirror",
+  "Bouquet",
+  "Wipe the mist",
+  "Candles",
+  "Piano",
+  "Little movie",
+];
+const letters = [
+  "you miss me",
+  "you feel low",
+  "you can’t sleep",
+  "we disagree",
+  "you need courage",
+  "it’s your birthday",
+];
+const occasions = [
+  "Just because",
+  "Anniversary",
+  "Birthday",
+  "Proposal",
+  "Valentine’s Day",
+  "A fresh start",
+];
+const endings = [
+  "I love you",
+  "Happy anniversary",
+  "Happy birthday",
+  "Will you marry me?",
+  "Be my Valentine?",
+  "Can we start again?",
+];
+const demo = {
+  theme: 0,
+  to: "Siri",
+  from: "Arjun",
+  date: "2024-08-14",
+  occasion: occasions[0],
+  first:
+    "That rainy evening, we shared one umbrella and missed two buses. I was hoping we’d miss a third.",
+  why: "The way you call my name.\nHow you save the last bite for me.\nNee navvu… adhi naaku chaala ishtam.",
+  future: "A little balcony, two cups of chai and all our Sunday mornings.",
+  letter:
+    "Bangaram,\n\nKonni feelings oka WhatsApp message lo cheppalenu. Andhuke nee kosam ee chinna prapanchanni create chesanu.\n\nEven now, when something good happens, my first thought is that I get to tell you.",
+  end: "Nuvvante naaku chaala ishtam ♥",
+  photos: [
+    { url: art(0), text: "The evening the whole sky turned pink." },
+    { url: art(3), text: "Our first Sankranti together." },
+  ],
+  games: ["Heartbeat", "Butterflies", "Bouquet"],
+  notes: [
+    "Look at the moon. I’ll be looking too.",
+    "I wish you could see yourself through my eyes.",
+  ],
+  sound: "Soft piano",
+};
+const blank = {
+  theme: 0,
+  photos: [],
+  games: ["Heartbeat", "Bouquet"],
+  notes: [],
+  occasion: occasions[0],
+  sound: "Soft piano",
+};
+const valid = (s, k = "audio") =>
+  typeof s === "string" &&
+  (s.startsWith("data:" + k + "/") ||
+    (k === "image" && images.some((x) => s === "/" + x + ".webp")))
+    ? s
+    : undefined;
+async function api(path, body = {}) {
+  const r = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok)
+    throw Error(
+      {
+        404: "This surprise is missing or has been removed.",
+        413: "Please use smaller files.",
+        429: "Too many requests. Try again later.",
+      }[r.status] || "Could not connect. Check your server and try again.",
+    );
+  return r.json();
+}
+function go(hash) {
+  location.hash = hash;
+  window.scrollTo(0, 0);
+}
+function Brand() {
+  return (
+    <a className="brand" href="#home">
+      <Heart fill="currentColor" />
+      NeeKosam
+    </a>
+  );
+}
+function Header() {
+  const [menu, set] = state(false);
+  return (
+    <header>
+      <Brand />
+      <nav className={menu ? "show" : ""} onClick={() => set(false)}>
+        <a href="#how">How it works</a>
+        <a href="#themes">Themes</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a className="mine" href="#mine">
+        <Mail />
+        My surprises
+      </a>
+      <button className="primary small" onClick={() => go("create")}>
+        Create surprise <ArrowRight />
+      </button>
+      <button className="hamb" aria-label="Menu" onClick={() => set(!menu)}>
+        <Menu />
+      </button>
+    </header>
+  );
+}
+function Themes({ selected, pick }) {
+  return (
+    <div className="cards">
+      {themes.slice(0, pick ? 10 : 4).map((n, i) => (
+        <button
+          key={n}
+          className={"theme t" + i + (selected === i ? " chosen" : "")}
+          onClick={() => (pick ? pick(i) : go("create/" + i))}
+        >
+          <img src={art(i)} alt="" />
+          <span>
+            {n} {selected === i ? "✓" : <ArrowRight />}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+function Home() {
+  return (
+    <>
+      <Header />
+      <main className="hero">
+        <div className="intro">
+          <div className="tag">
+            <span />
+            నీ కోసం <Heart fill="currentColor" />
+          </div>
+          <h1>
+            Your love story,
+            <br />
+            <em>their surprise.</em>
+          </h1>
+          <p>
+            Turn your photos, voice notes and little memories into a romantic
+            surprise they can open with a link or a heart-shaped QR code.
+          </p>
+          <div className="row">
+            <button className="primary" onClick={() => go("create")}>
+              <Heart /> Create a surprise <ArrowRight />
+            </button>
+            <button className="outline" onClick={() => go("demo")}>
+              <Play fill="currentColor" /> View demo
+            </button>
+          </div>
+          <small>
+            <LockKeyhole /> Private link <i /> No sign-up needed
+          </small>
+        </div>
+      </main>
+      <section id="themes">
+        <div className="label">CHOOSE A THEME</div>
+        <h2>
+          Find your kind of <em>romance</em>
+        </h2>
+        <Themes />
+        <button className="outline" onClick={() => go("create/themes")}>
+          Explore all themes <ArrowRight />
+        </button>
+      </section>
+      <section id="how">
+        <div className="label">HOW IT WORKS</div>
+        <h2>
+          From you, <em>with love</em>
+        </h2>
+        <div className="steps">
+          {[
+            [Palette, "Pick a theme", "Set the mood with artwork and music."],
+            [
+              Camera,
+              "Tell your story",
+              "Add memories, a voice note and hidden messages.",
+            ],
+            [
+              Send,
+              "Share the surprise",
+              "Send a link or print a heart QR for them to scan.",
+            ],
+          ].map(([Icon, title, body]) => (
+            <article key={title}>
+              <Icon />
+              <h3>{title}</h3>
+              {body}
+            </article>
+          ))}
+        </div>
+        <button className="primary" onClick={() => go("create")}>
+          Start creating <Heart />
+        </button>
+      </section>
+      <section id="faq">
+        <h2>
+          Little <em>questions</em>
+        </h2>
+        {[
+          [
+            "Who can open my surprise?",
+            "Anyone with the link or QR can open it. Add a secret question for an extra check. Content is stored on the host, accessible to its operator.",
+          ],
+          [
+            "Can I write in Telugu?",
+            "Yes! Type in Telugu, English, or a little of both.",
+          ],
+          [
+            "Where do I see replies?",
+            "Open My surprises in this browser. Save your management link before clearing browser data. Each gift accepts one reply.",
+          ],
+          [
+            "How long will it last?",
+            "Until you delete it or the server storage is removed. Downloaded copies stay with their owners.",
+          ],
+        ].map(([q, a]) => (
+          <details key={q}>
+            <summary>{q}</summary>
+            {a}
+          </details>
+        ))}
+      </section>
+      <footer>
+        <Brand /> Made with love · ప్రేమతో
+      </footer>
+    </>
+  );
+}
+function Field({ title, value, onChange, large = false, ...p }) {
+  let C = large ? "textarea" : "input";
+  return (
+    <label>
+      {title}
+      <C
+        maxLength={large ? 3000 : 100}
+        rows={4}
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value)}
+        {...p}
+      />
+    </label>
+  );
+}
+function read(f) {
+  return new Promise((ok, no) => {
+    let r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = no;
+    r.readAsDataURL(f);
+  });
+}
+async function photo(f) {
+  let img = new Image();
+  img.src = await read(f);
+  await img.decode();
+  let c = document.createElement("canvas"),
+    s = Math.min(1, 1440 / Math.max(img.width, img.height));
+  c.width = img.width * s;
+  c.height = img.height * s;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return { url: c.toDataURL("image/jpeg", 0.82), text: "" };
+}
+function Record({ value, set }) {
+  const rec = ref(),
+    [active, toggle] = state(false);
+  effect(
+    () => () => {
+      rec.current?.stream.getTracks().forEach((t) => t.stop());
+    },
+    [],
+  );
+  async function start() {
+    if (active) {
+      rec.current.stop();
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = (rec.current = new MediaRecorder(stream)),
+        chunks = [];
+      r.ondataavailable = (e) => chunks.push(e.data);
+      r.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        toggle(false);
+        set(await read(new Blob(chunks, { type: r.mimeType })));
+      };
+      r.start();
+      toggle(true);
+      setTimeout(() => {
+        if (r.state === "recording") r.stop();
+      }, 90000);
+    } catch {
+      stream?.getTracks().forEach((t) => t.stop());
+      alert("Allow microphone access over HTTPS or upload audio instead.");
+    }
+  }
+  return (
+    <div>
+      <button className="outline" onClick={start}>
+        <Mic />
+        {active ? "Stop & save" : "Record voice · 90s max"}
+      </button>
+      {valid(value) && (
+        <div>
+          <audio controls src={value} />
+          <button onClick={() => set("")}>Remove recording</button>
+        </div>
+      )}
+    </div>
+  );
+}
+function Creator({ initial }) {
+  effect(() => {
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+  const [s, set] = state({ ...blank, theme: +initial || 0 }),
+    [step, next] = state(0),
+    [preview, show] = state(false),
+    [busy, wait] = state(false);
+  const update = (key, value) => set((old) => ({ ...old, [key]: value }));
+  const field = (key, title, large = false, p = {}) => (
+    <Field
+      key={key}
+      title={title}
+      value={s[key]}
+      onChange={(v) => update(key, v)}
+      large={large}
+      {...p}
+    />
+  );
+  const toggle = (k) =>
+    update(
+      "games",
+      s.games.includes(k) ? s.games.filter((a) => a !== k) : [...s.games, k],
+    );
+  const { answer, question, ...story } = s;
+  if (s.sound !== "My audio") delete story.song;
+  const size = new Blob([JSON.stringify(story)]).size / 1048576;
+  async function files(e, k) {
+    let list = [...e.target.files];
+    e.target.value = "";
+    if (!list.length) return;
+    wait(true);
+    try {
+      if (k === "photos") {
+        if (s.photos.length + list.length > 12)
+          throw Error("Choose up to 12 photos.");
+        const a = [...s.photos];
+        for (const f of list) a.push(await photo(f));
+        update(k, a);
+      } else {
+        if (list[0].size > 15 * 1048576)
+          throw Error("Choose a file under 15 MB.");
+        update(k, await read(list[0]));
+      }
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  function upload(k, title, type) {
+    return (
+      <label>
+        {title}
+        <input
+          type="file"
+          disabled={busy}
+          multiple={k === "photos"}
+          accept={type + "/*"}
+          onChange={(e) => files(e, k)}
+        />
+        {k !== "photos" && s[k] && (
+          <button onClick={() => update(k, "")}>Remove file ×</button>
+        )}
+      </label>
+    );
+  }
+  async function advance() {
+    if (!s.to?.trim() || !s.from?.trim()) return alert("Add both names.");
+    if (step === 2 && !s.letter?.trim())
+      return alert("Write your letter first.");
+    if (step < 4) {
+      next(step + 1);
+      scrollTo(0, 0);
+      return;
+    }
+    if (!!question?.trim() !== !!answer?.trim())
+      return alert("Enter both the question and answer, or leave both empty.");
+    wait(true);
+    try {
+      let { id, owner } = await api("create", {
+        story,
+        question: question?.trim(),
+        answer: answer?.trim(),
+      });
+      try {
+        localStorage.setItem("gift:" + id, JSON.stringify({ owner, to: s.to }));
+      } catch {
+        alert("Save the management link to see replies later.");
+      }
+      go("manage/" + id + "/" + owner);
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  if (preview) return <Story s={story} close={() => show(false)} />;
+  return (
+    <>
+      <Header />
+      <section className="panel">
+        <div className="label">STEP {step + 1} OF 5</div>
+        <h2>
+          {
+            [
+              "Make it yours",
+              "Your memories",
+              "Words from the heart",
+              "Little surprises",
+              "Ready to share?",
+            ][step]
+          }
+        </h2>
+        <progress value={step + 1} max="5" />
+        {step === 0 && (
+          <>
+            <div className="pair">
+              {field("from", "Your name", false, { maxLength: 40 })}
+              {field("to", "Their name", false, { maxLength: 40 })}
+            </div>
+            <label>
+              Occasion
+              <select
+                value={s.occasion}
+                onChange={(e) => update("occasion", e.target.value)}
+              >
+                {occasions.map((o) => (
+                  <option key={o}>{o}</option>
+                ))}
+              </select>
+            </label>
+            <h3>Choose your theme</h3>
+            <Themes selected={s.theme} pick={(i) => update("theme", i)} />
+          </>
+        )}
+        {step === 1 && (
+          <>
+            {field("date", "When did it begin?", false, {
+              type: "date",
+              max: new Date().toISOString().slice(0, 10),
+            })}
+            {field("first", "A moment you remember", true, {
+              placeholder: "That evening, when we…",
+            })}
+            {upload("photos", "Photos · up to 12", "image")}
+            {s.photos.map((p, i) => (
+              <div className="pair" key={i}>
+                <img className="snap" src={p.url} alt="Memory" />
+                <div>
+                  <Field
+                    title="What were you thinking?"
+                    value={p.text}
+                    onChange={(text) =>
+                      update(
+                        "photos",
+                        s.photos.map((q, j) => (i === j ? { ...q, text } : q)),
+                      )
+                    }
+                  />
+                  <button
+                    onClick={() =>
+                      update(
+                        "photos",
+                        s.photos.filter((_, j) => j !== i),
+                      )
+                    }
+                  >
+                    Remove photo
+                  </button>
+                </div>
+              </div>
+            ))}
+            {upload("video", "Video memory · up to 15 MB", "video")}
+            {s.video && <video controls src={s.video} />}
+            <label>
+              Soundtrack
+              <select
+                value={s.sound}
+                onChange={(e) => update("sound", e.target.value)}
+              >
+                {["Soft piano", "Music box", "My audio", "Silent"].map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+            {s.sound === "My audio" && (
+              <>
+                {upload("song", "Your music", "audio")}
+                {s.song && <audio controls src={s.song} />}
+              </>
+            )}
+            <h3>Leave a voice note</h3>
+            <Record value={s.voice} set={(v) => update("voice", v)} />
+            {upload("voice", "Or upload your recording", "audio")}
+          </>
+        )}
+        {step === 2 && (
+          <>
+            {field("why", "Things you love about them · one per line", true)}
+            {field("future", "A dream for the two of you", true)}
+            {field("letter", "Your love letter *", true, {
+              placeholder: "Hey Bangaram…",
+              rows: 7,
+            })}
+            {field("end", "Last words", false, {
+              placeholder: endings[occasions.indexOf(s.occasion)],
+            })}
+            <details>
+              <summary>Open when… letters</summary>
+              {letters.map((a, i) => (
+                <Field
+                  key={a}
+                  large
+                  title={"Open when " + a}
+                  value={s.notes[i]}
+                  onChange={(v) => {
+                    let n = [...s.notes];
+                    n[i] = v;
+                    update("notes", n);
+                  }}
+                />
+              ))}
+            </details>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <p>Choose moments to include. Tap again to remove.</p>
+            <div className="row">
+              {games.map((k) => (
+                <button
+                  key={k}
+                  className={s.games.includes(k) ? "primary" : "outline"}
+                  onClick={() => toggle(k)}
+                >
+                  {s.games.includes(k) && "✓ "}
+                  {k}
+                </button>
+              ))}
+            </div>
+            <h3>Optional secret question</h3>
+            {field("question", "A question only they can answer")}
+            {field("answer", "Answer · ignores capitalization")}
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <img className="cover" src={art(s.theme)} alt="" />
+            <h3>
+              For {s.to}, from {s.from}
+            </h3>
+            <p>
+              {s.occasion} · {themes[s.theme]} · {s.photos.length} photos
+            </p>
+            <button
+              className="outline"
+              onClick={() => {
+                show(true);
+                scrollTo(0, 0);
+              }}
+            >
+              <Play /> Preview surprise
+            </button>
+            <p>
+              Creating a link saves your gift on this server. Anyone with the
+              link {question ? "and answer " : ""}can view it. Only upload media
+              you have permission to share.
+            </p>
+          </>
+        )}
+        <p>
+          {size.toFixed(1)} / 24 MB{" "}
+          {size > 24 ? "· Remove some media to continue" : ""}
+        </p>
+        <div className="row split">
+          <button
+            disabled={busy}
+            onClick={() => (step ? next(step - 1) : go("home"))}
+          >
+            <ChevronLeft />
+            Back
+          </button>
+          <button
+            className="primary"
+            disabled={
+              busy ||
+              size > 24 ||
+              (step === 1 && s.sound === "My audio" && !s.song)
+            }
+            onClick={advance}
+          >
+            {busy ? "Working…" : step === 4 ? "Create link & QR" : "Continue"}{" "}
+            <ArrowRight />
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
+function save(canvas, name) {
+  let a = document.createElement("a");
+  a.download = name + ".png";
+  a.href = canvas.toDataURL();
+  a.click();
+}
+function Share({ id, owner }) {
+  const designs = [
+    "Rose Heart",
+    "Moonlight",
+    "Golden Luxury",
+    "Minimal Heart",
+    "Polaroid",
+    "Telugu Prema",
+    "Love Letter",
+  ];
+  const colors = [
+    "#bf315a",
+    "#452e6b",
+    "#96621b",
+    "#222",
+    "#ad5267",
+    "#8e3223",
+    "#d56e92",
+  ];
+  const url = location.href.split("#")[0] + "#gift/" + id,
+    c = ref(),
+    [color, set] = state("#bf315a"),
+    [msg, say] = state(""),
+    [reply, load] = state({});
+  const call = async (op) => {
+    try {
+      let r = await api(id + "/" + op, { owner });
+      if (op === "delete") {
+        localStorage.removeItem("gift:" + id);
+        go("mine");
+      } else load(r);
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  effect(() => {
+    call("inbox");
+  }, []);
+  effect(() => {
+    const ctx = c.current.getContext("2d"),
+      q = document.createElement("canvas");
+    const index = colors.indexOf(color);
+    ctx.fillStyle = [
+      "#fff4f4",
+      "#eceaff",
+      "#21192a",
+      "#fff",
+      "#fffaf4",
+      "#fff4ce",
+      "#ffeedc",
+    ][index];
+    ctx.fillRect(0, 0, 1200, 1200);
+    ctx.fillStyle = color;
+    ctx.fill(
+      new Path2D(
+        "M600 1060 C500 960 40 700 40 367 C40 75 384 10 600 192 C816 10 1160 75 1160 367 C1160 700 700 960 600 1060",
+      ),
+    );
+    ctx.textAlign = "center";
+    ctx.font = "68px Georgia";
+    ctx.fillStyle = index === 2 ? "#ffde98" : "#fff7ed";
+    for (let x of [205, 995])
+      for (let y of [290, 423, 556])
+        ctx.fillText(["❀", "✦", "✧", "♡", "♥", "✿", "✉"][index], x, y);
+    ctx.fillStyle = index === 2 ? "#ffde98" : color;
+    if (index === 4)
+      api(id + "/open", { owner })
+        .then(({ story }) => {
+          if (!story.photos.length) return;
+          const img = new Image();
+          img.onload = () => {
+            if (!c.current || c.current.dataset.style !== color) return;
+            ctx.fillStyle = "white";
+            ctx.fillRect(512, 794, 176, 163);
+            ctx.drawImage(img, 521, 803, 158, 132);
+          };
+          img.src = story.photos[0].url;
+        })
+        .catch(() => {});
+    QRCode.toCanvas(q, url, {
+      width: 550,
+      margin: 5,
+      errorCorrectionLevel: "H",
+      color: { dark: "#311623" },
+    }).then(() => ctx.drawImage(q, 325, 238));
+    ctx.textAlign = "center";
+    ctx.font = "italic 52px Georgia";
+    ctx.fillText("NeeKosam · Scan with love", 600, 1140);
+  }, [color]);
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      say("Copied!");
+    } catch {
+      prompt("Copy this link", value);
+    }
+  }
+  return (
+    <>
+      <Header />
+      <section className="panel">
+        <h2>
+          Ready with <em>love</em>
+        </h2>
+        <canvas
+          data-style={color}
+          className="qr"
+          width="1200"
+          height="1200"
+          ref={c}
+        />
+        <div className="row center">
+          {colors.map((col) => (
+            <button
+              key={col}
+              style={{
+                background: col,
+                color: "white",
+                padding: 0,
+                width: 30,
+                height: 30,
+              }}
+              aria-label={designs[colors.indexOf(col)]}
+              title={designs[colors.indexOf(col)]}
+              onClick={() => set(col)}
+            >
+              {color === col ? "✓" : ""}
+            </button>
+          ))}
+        </div>
+        <p>{designs[colors.indexOf(color)]}</p>
+        <input readOnly aria-label="Gift link" value={url} />
+        <div className="row center">
+          <button className="primary" onClick={() => copy(url)}>
+            <Copy />
+            Copy link
+          </button>
+          <button
+            className="outline"
+            onClick={() => save(c.current, "NeeKosam")}
+          >
+            <Download />
+            Save QR
+          </button>
+          {navigator.share && (
+            <button onClick={() => navigator.share({ url }).catch(() => {})}>
+              <Share2 />
+              Share
+            </button>
+          )}
+        </div>
+        <p role="status">{msg}</p>
+        {/localhost|127\.0\.0\.1/.test(url) && (
+          <p>
+            Local preview only. Create gifts on your deployed site for phone
+            access.
+          </p>
+        )}
+        <hr />
+        <h3>Their reply</h3>
+        {reply.note || "No reply yet."}
+        {valid(reply.voice) && <audio controls src={reply.voice} />}
+        <button onClick={() => call("inbox")}>Refresh</button>
+        <details>
+          <summary>Manage surprise</summary>Keep this page private. Save its
+          address to read replies or delete this gift on another device.
+          <br />
+          <button onClick={() => copy(location.href)}>
+            Copy management link
+          </button>
+          <button
+            onClick={() =>
+              confirm("Permanently delete the gift and reply?") &&
+              call("delete")
+            }
+          >
+            <Trash2 />
+            Delete
+          </button>
+        </details>
+      </section>
+    </>
+  );
+}
+function Mine() {
+  const keys = Object.keys(localStorage).filter((k) => k.startsWith("gift:"));
+  return (
+    <>
+      <Header />
+      <section className="panel">
+        <h2>My surprises</h2>
+        <p>Gifts created in this browser</p>
+        {keys.map((k) => {
+          const g = JSON.parse(localStorage.getItem(k));
+          return (
+            <details key={k}>
+              <summary>For {g.to}</summary>
+              <a href={"#manage/" + k.slice(5) + "/" + g.owner}>
+                View QR and replies →
+              </a>
+            </details>
+          );
+        })}
+        {!keys.length && (
+          <button className="primary" onClick={() => go("create")}>
+            Create your first surprise
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+let audio;
+function tone(n) {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(),
+    g = audio.createGain();
+  o.frequency.value = 261.63 * Math.pow(2, n / 12);
+  o.connect(g);
+  g.connect(audio.destination);
+  g.gain.value = 0.05;
+  g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 2);
+  o.start();
+  o.stop(audio.currentTime + 2);
+}
+function Clock({ date }) {
+  let [now, set] = state(Date.now());
+  effect(() => {
+    let t = setInterval(() => set(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  let d = Math.max(0, Math.floor((now - new Date(date + "T00:00:00")) / 1000));
+  return (
+    <p>
+      {Math.floor(d / 86400)} days · {Math.floor(d / 3600) % 24}h{" "}
+      {Math.floor(d / 60) % 60}m {d % 60}s<br />
+      since {date}
+    </p>
+  );
+}
+function Mirror({ src }) {
+  let v = ref(),
+    [mode, set] = state(false);
+  effect(() => {
+    let el = v.current;
+    return () => el.srcObject?.getTracks().forEach((t) => t.stop());
+  }, []);
+  async function open() {
+    try {
+      let stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+      });
+      if (!v.current) return stream.getTracks().forEach((t) => t.stop());
+      v.current.srcObject = stream;
+      set("live");
+    } catch {
+      set("image");
+    }
+  }
+  return (
+    <>
+      <p>Want to see my favourite person?</p>
+      <video
+        ref={v}
+        hidden={mode !== "live"}
+        muted
+        playsInline
+        autoPlay
+        style={{ transform: "scaleX(-1)" }}
+      />
+      {mode === "image" && <img className="cover" src={src} alt="Memory" />}
+      {mode ? (
+        <p>My favourite smile. My favourite person.</p>
+      ) : (
+        <>
+          <button className="outline" onClick={open}>
+            Open camera · stays on device
+          </button>
+          <button onClick={() => set("image")}>Show a picture</button>
+        </>
+      )}
+    </>
+  );
+}
+function Mist({ src }) {
+  const [blur, set] = state(18),
+    [active, toggle] = state(false);
+  effect(() => {
+    if (!active) return;
+    let stream,
+      ctx,
+      frame,
+      ended = false;
+    const stop = () => {
+      ended = true;
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach((t) => t.stop());
+      ctx?.close();
+    };
+    async function listen() {
+      try {
+        ctx = new AudioContext();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (ended) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        const analyzer = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(analyzer);
+        const samples = new Uint8Array(512);
+        function check() {
+          analyzer.getByteTimeDomainData(samples);
+          if (samples.some((v) => Math.abs(v - 128) > 22))
+            set((v) => Math.max(0, v - 1));
+          frame = requestAnimationFrame(check);
+        }
+        check();
+      } catch {
+        toggle(false);
+        alert("Swipe to reveal instead.");
+      }
+    }
+    listen();
+    let timer = setTimeout(() => toggle(false), 12000);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [active]);
+  effect(() => {
+    if (!blur) toggle(false);
+  }, [blur]);
+  return (
+    <>
+      <p>
+        {blur
+          ? "Swipe the mist or blow into your microphone"
+          : "There you are ♥"}
+      </p>
+      <img
+        className="cover"
+        style={{ touchAction: "none", filter: "blur(" + blur + "px)" }}
+        onPointerMove={() => set((v) => Math.max(0, v - 1))}
+        onClick={() => set(0)}
+        src={src}
+        alt="Hidden memory"
+      />
+      {blur > 0 && (
+        <button onClick={() => toggle(!active)}>
+          <Mic />
+          {active ? "Stop listening" : "Use microphone · stays on device"}
+        </button>
+      )}
+    </>
+  );
+}
+function Game({ name, s, photos }) {
+  const [i, set] = state(-1),
+    [tiles, swap] = state([4, 6, 2, 8, 1, 3, 7, 0, 5]),
+    canvas = ref(),
+    timer = ref();
+  const src = photos[0].url,
+    lines = s.why?.split("\n").filter(Boolean) || [],
+    bits = lines.length ? lines : [s.first, s.future, s.letter].filter(Boolean);
+  effect(() => {
+    if (name === "Little movie")
+      timer.current = setInterval(
+        () => set((k) => (k + 1) % photos.length),
+        3500,
+      );
+    return () => clearInterval(timer.current);
+  }, []);
+  if (name === "Magic mirror") return <Mirror src={src} />;
+  if (name === "Heartbeat")
+    return i === 1 ? (
+      <>
+        <img className="cover" src={src} />
+        <p>Naa gunde kottukune prathi saari… nuvvu gurthosthav.</p>
+      </>
+    ) : (
+      <>
+        <p>Hold my heart for five seconds</p>
+        <button
+          className={"beat " + (i === 0 ? "holding" : "")}
+          aria-label="Hold my heart"
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            set(0);
+            timer.current = setTimeout(() => set(1), 5000);
+          }}
+          onLostPointerCapture={() => {
+            clearTimeout(timer.current);
+            set((k) => (k === 1 ? 1 : -1));
+          }}
+          onClick={(e) => {
+            if (!e.detail) set(1);
+          }}
+        >
+          <Heart fill="currentColor" />
+        </button>
+      </>
+    );
+  if (name === "Photo puzzle") {
+    let solved = tiles.every((x, j) => x === j);
+    return (
+      <>
+        <p>
+          {solved ? "You complete my picture ♥" : "Tap two tiles to swap them"}
+        </p>
+        <div className="puzzle">
+          {tiles.map((x, j) => (
+            <button
+              aria-label={"Piece " + (x + 1)}
+              key={j}
+              style={{
+                backgroundImage: 'url("' + src + '")',
+                backgroundPosition:
+                  (x % 3) * 50 + "% " + Math.floor(x / 3) * 50 + "%",
+                opacity: i === j ? 0.4 : 1,
+              }}
+              onClick={() => {
+                if (i < 0) return set(j);
+                let a = [...tiles];
+                a[i] = x;
+                a[j] = tiles[i];
+                swap(a);
+                set(-1);
+              }}
+            />
+          ))}
+        </div>
+      </>
+    );
+  }
+  if (name === "Bouquet") {
+    let flowers = ["🌹", "🌻", "🌷", "🌸", "🪻", "🌼"];
+    function draw() {
+      let c = canvas.current.getContext("2d");
+      c.fillStyle = "#fff4ea";
+      c.fillRect(0, 0, 600, 520);
+      c.textAlign = "center";
+      c.fillStyle = "#ab3059";
+      c.font = "italic 40px Georgia";
+      c.fillText("For " + s.to, 300, 70, 550);
+      c.strokeStyle = "#52805b";
+      c.lineWidth = 7;
+      for (let j = 0; j <= i; j++) {
+        let x = 100 + j * 80,
+          y = 160 + Math.abs(2.5 - j) * 45;
+        c.beginPath();
+        c.moveTo(300, 430);
+        c.lineTo(x, y);
+        c.stroke();
+        c.font = "92px sans-serif";
+        c.fillText(flowers[j], x, y);
+      }
+      c.fillText("🎀", 300, 455);
+    }
+    return (
+      <>
+        <canvas
+          width="600"
+          height="520"
+          className="qr"
+          ref={(el) => {
+            canvas.current = el;
+            if (el) draw();
+          }}
+        />
+        <button
+          className="outline"
+          onClick={() => (i < 5 ? set(i + 1) : save(canvas.current, "Bouquet"))}
+        >
+          {i < 5 ? "Grow a flower" : "Save bouquet"}
+        </button>
+      </>
+    );
+  }
+  if (name === "Wipe the mist") return <Mist src={src} />;
+  if (name === "Little movie")
+    return (
+      <>
+        <img className="cover" key={i} src={photos[Math.max(0, i)].url} />
+        <p>{photos[Math.max(0, i)].text}</p>
+      </>
+    );
+  let piano = name === "Piano";
+  return (
+    <>
+      <p>{piano ? "Play our melody" : "Tap each one to reveal a message"}</p>
+      {(piano ? [0, 2, 4, 5, 7, 9, 11, 12] : bits).map((v, j) => (
+        <button
+          className={piano ? "key" : "float"}
+          key={j}
+          style={{ animationDelay: -j * 0.4 + "s" }}
+          onClick={() => {
+            set(j);
+            if (piano) tone(v);
+          }}
+        >
+          {piano
+            ? "CDEFGABC"[j]
+            : name === "Candles"
+              ? i === j
+                ? "🔥"
+                : "🕯️"
+              : name === "Star wishes"
+                ? "⭐"
+                : "🦋"}
+        </button>
+      ))}
+      {i >= 0 && (
+        <>
+          {piano && (
+            <img className="cover" src={photos[i % photos.length].url} />
+          )}
+          <p>{bits[i % bits.length]}</p>
+        </>
+      )}
+    </>
+  );
+}
+function Reply({ id, answer }) {
+  const [note, set] = state(""),
+    [voice, record] = state(""),
+    [done, say] = state("");
+  async function send() {
+    try {
+      let r = await api(id + "/reply", {
+        answer,
+        reply: { note: note || "A voice note", voice },
+      });
+      say(r.saved ? "Sent with love ♥" : "A reply was already sent.");
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+  return done ? (
+    <p>{done}</p>
+  ) : (
+    <details>
+      <summary>Send something back</summary>
+      <button onClick={() => set("Sending you the biggest hug 🫂")}>
+        Add a hug
+      </button>
+      <Field title="Your reply" value={note} onChange={set} large />
+      <Record value={voice} set={record} />
+      <button
+        className="primary"
+        disabled={!note.trim() && !voice}
+        onClick={send}
+      >
+        Send one reply
+      </button>
+    </details>
+  );
+}
+function Story({ s, close, id, answer }) {
+  const [n, jump] = state(0),
+    [music, mute] = state(false),
+    [reveal, set] = state(false),
+    track = ref();
+  effect(() => {
+    if (!music) return;
+    if (s.sound === "My audio") {
+      let a = track.current;
+      a.play().catch(() => mute(false));
+      return () => a.pause();
+    }
+    let k = 0,
+      play = () =>
+        tone(
+          [0, 7, 12, 16, 14, 7, 4, 7, 5, 12, 16, 19, 16, 12, 7, 2][k++ % 16] +
+            (s.sound === "Music box" ? 12 : 0),
+        );
+    play();
+    let t = setInterval(play, 580);
+    return () => clearInterval(t);
+  }, [music]);
+  const photos = s.photos.length ? s.photos : [{ url: art(s.theme) }];
+  const game = (g) => <Game name={g} photos={photos} s={s} />;
+  let pages = [
+    [
+      "Hey " + s.to + "…",
+      <>
+        <img className="envelope" src={art(2)} alt="A sealed love letter" />
+        <p>
+          {s.from} made something just for you.
+          <br />
+          Put on your headphones.
+        </p>
+      </>,
+    ],
+    s.games.includes("Heartbeat") && ["Hold my heart", game("Heartbeat")],
+    (s.first || s.date) && [
+      "The day it began",
+      <>
+        {s.date && <Clock date={s.date} />}
+        {s.first}
+      </>,
+    ],
+    ...s.photos.map((p) => [
+      "Through my eyes",
+      <>
+        <img className="cover" src={p.url} alt="Our memory" />
+        {p.text &&
+          (reveal ? (
+            <p>{p.text}</p>
+          ) : (
+            <button className="outline" onClick={() => set(true)}>
+              What I was thinking
+            </button>
+          ))}
+      </>,
+    ]),
+    valid(s.video, "video") && [
+      "Our little film",
+      <video controls playsInline src={s.video} onPlay={() => mute(false)} />,
+    ],
+    valid(s.voice) && [
+      "Close your eyes",
+      <audio controls src={s.voice} onPlay={() => mute(false)} />,
+    ],
+    s.why && ["Why I love you", s.why],
+    ...s.games.filter((g) => g !== "Heartbeat").map((g) => [g, game(g)]),
+    s.future && ["Someday, with you", s.future],
+    s.notes.some(Boolean) && [
+      "Open when…",
+      s.notes.map(
+        (v, i) =>
+          v && (
+            <details key={i}>
+              <summary>{letters[i]}</summary>
+              {v}
+            </details>
+          ),
+      ),
+    ],
+    [
+      "Dear " + s.to + ",",
+      <div className="hand">
+        {s.letter}
+        <br />— {s.from}
+      </div>,
+    ],
+    [
+      s.end || endings[occasions.indexOf(s.occasion)],
+      <>
+        <p>
+          {s.from} ♥ {s.to}
+        </p>
+        {id && <Reply id={id} answer={answer} />}
+      </>,
+    ],
+  ].filter(Boolean);
+  const last = n === pages.length - 1;
+  function move(k) {
+    if (!n) mute(s.sound !== "Silent");
+    if (k === pages.length - 1)
+      confetti({
+        particleCount: 140,
+        spread: 120,
+        disableForReducedMotion: true,
+        colors: ["#eb5679", "#ffbd55", "#fc91c5"],
+      });
+    set(false);
+    jump(k);
+    scrollTo(0, 0);
+  }
+  return (
+    <main className={"story t" + s.theme}>
+      <img className="backdrop" src={art(s.theme)} alt="" />
+      <audio ref={track} loop src={valid(s.song)} />
+      <div className="paper">
+        <div className="row split">
+          {close ? (
+            <button onClick={close}>
+              <X />
+              Exit preview
+            </button>
+          ) : (
+            <Heart />
+          )}
+          <small>
+            {n + 1} / {pages.length}
+          </small>
+          {s.sound !== "Silent" && (
+            <button aria-label="Toggle music" onClick={() => mute(!music)}>
+              {music ? <Music /> : <VolumeX />}
+            </button>
+          )}
+        </div>
+        <div key={n} className="chapter">
+          <h2>{pages[n][0]}</h2>
+          {pages[n][1]}
+        </div>
+        <div className="row center">
+          {n > 0 && (
+            <button aria-label="Previous" onClick={() => move(n - 1)}>
+              <ChevronLeft />
+            </button>
+          )}
+          <button className="primary" onClick={() => move(last ? 0 : n + 1)}>
+            {last ? "Replay" : n ? "Next" : "Open my surprise"}
+            <ArrowRight />
+          </button>
+          {last && !id && <button onClick={close}>Exit preview</button>}
+        </div>
+      </div>
+    </main>
+  );
+}
+function GiftPage({ id }) {
+  const [s, set] = state(),
+    [q, ask] = state(""),
+    [a, answer] = state(""),
+    [err, error] = state("");
+  async function open() {
+    try {
+      let r = await api(id + "/open", { answer: a });
+      if (r.question) {
+        ask(r.question);
+        if (q) error("Try another answer.");
+      } else {
+        if (!Array.isArray(r.story.photos)) throw Error("Invalid gift");
+        set(r.story);
+      }
+    } catch (e) {
+      error(e.message);
+    }
+  }
+  effect(() => {
+    open();
+  }, []);
+  return s ? (
+    <Story s={s} id={id} answer={a} />
+  ) : (
+    <section className="panel">
+      <Brand />
+      <h3>{q || err || "Opening…"}</h3>
+      {q && (
+        <>
+          <Field title="Secret answer" value={a} onChange={answer} />
+          {err}
+          <button className="primary" onClick={open}>
+            Unlock
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+function App() {
+  const [hash, set] = state(location.hash);
+  effect(() => {
+    window.onhashchange = () => set(location.hash);
+  }, []);
+  const [route, id, owner] = hash.slice(1).split("/");
+  effect(() => {
+    let el = document.getElementById(route);
+    if (el) el.scrollIntoView();
+    else scrollTo(0, 0);
+  }, [hash]);
+  return (
+    <React.Fragment key={hash}>
+      {route === "create" ? (
+        <Creator initial={id} />
+      ) : route === "manage" ? (
+        <Share id={id} owner={owner} />
+      ) : route === "mine" ? (
+        <Mine />
+      ) : route === "gift" ? (
+        <GiftPage id={id} />
+      ) : route === "demo" ? (
+        <Story s={demo} close={() => go("home")} />
+      ) : (
+        <Home />
+      )}
+    </React.Fragment>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

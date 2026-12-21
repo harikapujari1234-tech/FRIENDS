@@ -1,0 +1,39 @@
+{
+  "name": "neekosam",
+  "version": "1.0.0",
+  "description": "Personal Telugu love letters and interactive QR surprises",
+  "main": "server.js",
+  "scripts": {
+    "test": "node test.js",
+    "build": "vite build",
+    "start": "node server.js",
+    "dev": "node server.js --dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "canvas-confetti": "^1.9.4",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^1.94.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
