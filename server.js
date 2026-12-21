@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
@@ -40,7 +41,9 @@ const gift = z.object({
     .optional(),
 });
 const app = express(),
-  db = new DatabaseSync(process.env.DB_PATH || "stories.db");
+  db = new DatabaseSync(
+    process.env.DB_PATH || join(import.meta.dirname, "stories.db"),
+  );
 db.exec(
   "CREATE TABLE IF NOT EXISTS gifts(id TEXT PRIMARY KEY, owner TEXT, question TEXT, answer TEXT, story TEXT, reply TEXT)",
 );
@@ -129,20 +132,28 @@ app.post("/api/:id/:op", (req, res) => {
   }
   res.sendStatus(403);
 });
-if (process.argv.includes("--dev"))
-  app.use(
-    (
-      await (
-        await import("vite")
-      ).createServer({
-        server: {
-          middlewareMode: true,
-          fs: {
-            deny: ["**/*.db*", "**/.env*", "**/*.{crt,pem}", "**/.git/**"],
-          },
+// Managed Node loaders may require this entry point synchronously.
+async function start() {
+  if (process.argv.includes("--dev")) {
+    const { createServer } = await import("vite");
+    const vite = await createServer({
+      server: {
+        middlewareMode: true,
+        fs: {
+          deny: ["**/*.db*", "**/.env*", "**/*.{crt,pem}", "**/.git/**"],
         },
-      })
-    ).middlewares,
+      },
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(join(import.meta.dirname, "dist")));
+  }
+  app.listen(process.env.PORT || 3000, () =>
+    console.log("NeeKosam server listening"),
   );
-else app.use(express.static("dist"));
-app.listen(process.env.PORT || 3000);
+}
+
+start().catch((error) => {
+  console.error("NeeKosam startup failed", error);
+  process.exitCode = 1;
+});
